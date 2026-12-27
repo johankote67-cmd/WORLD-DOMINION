@@ -41,10 +41,10 @@ fun GameSetupScreen(
         MatchMode("CAMPAÑA", "Avanza por una serie de escenarios y objetivos.", "♛")
     )
     var selectedMode by remember { mutableStateOf(modes[0].title) }
-    var mapSize by remember { mutableStateOf("Mediano") }
+    var mapSize by remember { mutableStateOf("Mediano · 500") }
     var opponents by remember { mutableStateOf("5") }
     var difficulty by remember { mutableStateOf("Experta") }
-    val territoryCount = when (mapSize) { "Pequeño" -> 60; "Grande" -> 200; else -> 100 }
+    val territoryCount = when (mapSize) { "Pequeño · 200" -> 200; "Grande · 1000" -> 1000; else -> 500 }
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -100,8 +100,8 @@ fun GameSetupScreen(
         SectionTitle("2. CONFIGURA EL MUNDO")
         Card(colors = CardDefaults.cardColors(containerColor = SetupPanel), border = BorderStroke(1.dp, Color(0xFF294563))) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Tamaño del mapa", color = Color.White, fontWeight = FontWeight.SemiBold)
-                ChoiceRow(listOf("Pequeño", "Mediano", "Grande"), mapSize) { mapSize = it }
+                Text("Tamaño del mundo", color = Color.White, fontWeight = FontWeight.SemiBold)
+                ChoiceRow(listOf("Pequeño · 200", "Mediano · 500", "Grande · 1000"), mapSize) { mapSize = it }
                 Text("Facciones rivales · hasta 19 IA", color = Color.White, fontWeight = FontWeight.SemiBold)
                 ChoiceRow(listOf("2", "3", "5", "7", "11", "15", "19"), opponents) { opponents = it }
                 Text("Dificultad de la IA", color = Color.White, fontWeight = FontWeight.SemiBold)
