@@ -1,6 +1,6 @@
 # WORLD DOMINION
 
-Juego de conquista territorial en tiempo real, desarrollado con **GDevelop**.
+Juego de conquista territorial en tiempo real para **Android**, desarrollado en **Kotlin nativo**.
 
 ## Visión
 
@@ -8,20 +8,27 @@ Construir un juego offline para un jugador contra varias facciones controladas p
 
 ## Objetivos de diseño
 
+- Plataforma principal: Android.
+- Aplicación nativa Kotlin; interfaz inicial con Jetpack Compose.
 - Mapa circular compuesto por territorios/nodos.
-- Objetivo de escala: 20,000 territorios.
+- Objetivo de escala: 20,000 territorios, sujeto a pruebas de rendimiento.
 - Primera versión: offline, un jugador contra IA.
 - Combate en tiempo real.
-- IA experta sin ventajas artificiales: todas las facciones usan las mismas reglas de producción y combate.
-- Prototipado incremental para medir rendimiento antes de escalar.
-- GDevelop es el motor del juego; GitHub se utiliza para versionado.
+- IA experta sin ventajas artificiales: todas las facciones usan las mismas reglas.
+- Escalado de pruebas: 100, 500, 2,000 y después 20,000 territorios.
 
 ## Estado del proyecto
 
-**Fase 0 — documentación y estructura inicial.** Todavía no existe una versión jugable ni se ha validado el rendimiento en GDevelop.
+**Fase 1 — esqueleto Android nativo y prototipo visual inicial.** Ya existe la estructura Gradle, una Activity en Kotlin, una simulación básica de territorios y una pantalla Compose que dibuja 100 nodos en anillo. Todavía no se ha compilado ni probado en un dispositivo; no es una versión jugable completa.
 
-Consulta [el diseño del juego](docs/GAME_DESIGN.md) y [la arquitectura técnica](docs/TECHNICAL_ARCHITECTURE.md).
+## Arquitectura
+
+- `app/`: aplicación Android nativa Kotlin.
+- `WorldSimulation.kt`: estado y avance inicial de la simulación.
+- `WorldScreen.kt`: representación inicial con Canvas de Jetpack Compose.
+- `docs/`: diseño y decisiones técnicas.
+- `src/core/simulation.js`: prototipo JavaScript legado, conservado como referencia; no forma parte de la aplicación Android.
 
 ## Desarrollo
 
-El primer hito jugable será un prototipo pequeño con generación de nodos, selección de territorio, envío de unidades, captura y una IA básica. La escala se aumentará únicamente después de medir el rendimiento.
+Abrir el repositorio en Android Studio y sincronizar Gradle. El siguiente hito es compilar, ejecutar en emulador/dispositivo y validar la interacción y el rendimiento con 100 territorios antes de implementar combate e IA.
