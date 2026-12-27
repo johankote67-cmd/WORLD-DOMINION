@@ -9,7 +9,7 @@ Juego de estrategia en tiempo real y conquista territorial. El jugador compite c
 | Plataforma | Android |
 | Tecnología | Kotlin + Jetpack Compose |
 | Conectividad | Partida offline |
-| Territorios iniciales | 60, 100 o 200 |
+| Territorios iniciales | 200, 500 o 1,000 |
 | Facciones | 2 a 20 en total |
 | Rivales IA | 1 a 19 |
 | Colores | 20 colores de facción, incluido el del jugador |
@@ -47,4 +47,4 @@ Jugador e IA comparten producción y resolución de combate. La IA no recibe uni
 - Guardado, estadísticas y pruebas de balance.
 
 ## Hitos de escalado
-Probar primero 60/100/200 territorios; después 500 y 2,000. La meta de 20,000 solo se considerará viable tras medir rendimiento, memoria y fluidez en dispositivos Android reales.
+Probar primero 200/500/1,000 territorios; después 2,000. La meta de 20,000 solo se considerará viable tras medir rendimiento, memoria y fluidez en dispositivos Android reales.
