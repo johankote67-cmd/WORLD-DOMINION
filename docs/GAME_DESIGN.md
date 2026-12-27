@@ -1,49 +1,50 @@
-# WORLD DOMINION — Diseño inicial
+# WORLD DOMINION — Diseño del juego
 
 ## Concepto
-Juego de estrategia en tiempo real de conquista territorial. El jugador y varias facciones de IA compiten por controlar un mapa circular de nodos. La identidad visual conserva círculos, colores de facción, conexiones y pequeñas unidades que viajan entre territorios. No habrá países ni fronteras geopolíticas.
+Juego de estrategia en tiempo real y conquista territorial. El jugador compite contra facciones controladas por IA en un mapa circular de nodos conectados. No se utilizan países ni fronteras geopolíticas reales.
 
-## Parámetros acordados
-
-| Parámetro | Decisión |
+## Configuración actual
+| Parámetro | Estado |
 |---|---|
-| Mundo | Circular |
-| Escala objetivo | 20,000 territorios |
-| IA | Experta, sin ventajas artificiales |
-| Primera versión | Offline, un jugador contra IA |
-| Combate | Tiempo real |
-| Motor | GDevelop |
-| Resolución de referencia | 1920 × 1080 |
+| Plataforma | Android |
+| Tecnología | Kotlin + Jetpack Compose |
+| Conectividad | Partida offline |
+| Territorios iniciales | 60, 100 o 200 |
+| Facciones | 2 a 20 en total |
+| Rivales IA | 1 a 19 |
+| Colores | 20 colores de facción, incluido el del jugador |
+| Dificultad | Fácil, Normal, Difícil y Experta |
+| Objetivo de escala | 20,000 territorios, todavía no validado |
 
-20,000 territorios es una meta por validar, no rendimiento demostrado.
+## Bucle de juego implementado
+1. Cada territorio produce unidades con el paso del tiempo.
+2. El jugador selecciona uno de sus territorios.
+3. Puede atacar un territorio enemigo conectado.
+4. El ataque compromete una fracción de las unidades disponibles.
+5. Se resuelve el combate y puede cambiar el propietario.
+6. Las facciones de IA evalúan oportunidades y atacan según su dificultad.
 
-## Bucle principal
-1. Los territorios producen unidades.
-2. El jugador selecciona un territorio propio.
-3. Elige un destino permitido.
-4. Envía una fracción de sus unidades.
-5. Las unidades viajan y al llegar se resuelve el combate.
-6. Si el defensor pierde, cambia el propietario.
-7. Las facciones continúan expandiéndose y defendiéndose.
+## Mapa
+Los territorios se distribuyen mediante una espiral de puntos dentro de un área circular. Cada territorio se conecta con varios vecinos cercanos y se añade una conexión de respaldo para favorecer una red conectada. La generación actual es determinista.
+
+## Facciones y colores
+El máximo configurado es de 20 facciones: el jugador y hasta 19 rivales de IA. La interfaz dispone de una paleta de 19 colores para rivales y utiliza el color elegido por el jugador para su facción.
+
+## Inteligencia artificial actual
+La IA utiliza evaluación táctica de oportunidades: fuerza disponible, defensa del objetivo, exposición de sus propios territorios y valor de atacar al jugador. Mantiene memoria de la presión recibida durante la partida y ajusta su agresividad como respuesta.
+
+Esto es adaptación basada en reglas y memoria de partida; todavía no es aprendizaje automático entrenado ni aprendizaje persistente entre partidas. Las dificultades modifican la prudencia de las decisiones y el intervalo de actuación, no los recursos disponibles.
 
 ## Equidad
-Jugador e IA comparten reglas de producción, movimiento y combate. La IA no recibe unidades gratuitas ni multiplicadores ocultos. La dificultad experta depende de la calidad de sus decisiones; puede equivocarse y perder.
+Jugador e IA comparten producción y resolución de combate. La IA no recibe unidades gratuitas ni multiplicadores ocultos.
 
-## Perfiles de IA
-- Roja: agresiva.
-- Verde: estratégica.
-- Amarilla: defensiva.
-- Morada: expansionista.
-- Naranja: oportunista.
+## Sistemas pendientes
+- Economía de monedas y diamantes.
+- Tienda y habilidades temporales equilibradas.
+- Perfiles de personalidad diferenciados.
+- Alianzas y presión colectiva con reglas claras.
+- Campaña con escenarios y objetivos propios.
+- Guardado, estadísticas y pruebas de balance.
 
-Los perfiles ponderan decisiones, pero no deben forzar acciones irracionales.
-
-## Equilibrio dinámico
-Si una facción se vuelve dominante, las demás pueden reconocer el riesgo y coordinar presión limitada contra ella. La reacción se basa en el estado del mapa, no en ventajas artificiales.
-
-## Hitos
-1. Prototipo de 100 nodos: selección, producción y envío.
-2. Combate y captura.
-3. IA básica y partida completa.
-4. Pruebas con 500 y 2,000 nodos.
-5. Optimización y evaluación de la meta de 20,000 nodos.
+## Hitos de escalado
+Probar primero 60/100/200 territorios; después 500 y 2,000. La meta de 20,000 solo se considerará viable tras medir rendimiento, memoria y fluidez en dispositivos Android reales.
