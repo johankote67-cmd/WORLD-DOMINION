@@ -25,7 +25,7 @@ Juego de estrategia en tiempo real y conquista territorial. El jugador compite c
 6. Las facciones de IA evalúan oportunidades y atacan según su dificultad.
 
 ## Mapa
-Los territorios se distribuyen mediante una espiral de puntos dentro de un área circular. Cada territorio se conecta con varios vecinos cercanos y se añade una conexión de respaldo para favorecer una red conectada. La generación actual es determinista.
+El mundo se divide en siete masas de tierra de tamaños distintos, con continentes e islas separados por océanos visibles. Los territorios se distribuyen dentro de cada masa terrestre y se conectan con vecinos cercanos únicamente dentro de la misma masa. El agua bloquea los ataques terrestres: para conquistar otra isla o continente hará falta un futuro sistema de transporte y rutas navales. La generación actual es determinista.
 
 ## Facciones y colores
 El máximo configurado es de 20 facciones: el jugador y hasta 19 rivales de IA. La interfaz dispone de una paleta de 19 colores para rivales y utiliza el color elegido por el jugador para su facción.
@@ -41,7 +41,7 @@ Jugador e IA comparten producción y resolución de combate. La IA no recibe uni
 ## Sistemas pendientes
 - Economía de monedas y diamantes.
 - Tienda y habilidades temporales equilibradas.
-- Perfiles de personalidad diferenciados.
+- Transporte marítimo y rutas navales para cruzar océanos.\n- Perfiles de personalidad diferenciados.
 - Alianzas y presión colectiva con reglas claras.
 - Campaña con escenarios y objetivos propios.
 - Guardado, estadísticas y pruebas de balance.
