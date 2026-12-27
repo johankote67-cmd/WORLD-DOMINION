@@ -102,8 +102,8 @@ fun GameSetupScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Tamaño del mapa", color = Color.White, fontWeight = FontWeight.SemiBold)
                 ChoiceRow(listOf("Pequeño", "Mediano", "Grande"), mapSize) { mapSize = it }
-                Text("Facciones rivales", color = Color.White, fontWeight = FontWeight.SemiBold)
-                ChoiceRow(listOf("2", "3", "5", "7"), opponents) { opponents = it }
+                Text("Facciones rivales · hasta 19 IA", color = Color.White, fontWeight = FontWeight.SemiBold)
+                ChoiceRow(listOf("2", "3", "5", "7", "11", "15", "19"), opponents) { opponents = it }
                 Text("Dificultad de la IA", color = Color.White, fontWeight = FontWeight.SemiBold)
                 ChoiceRow(listOf("Fácil", "Normal", "Difícil", "Experta"), difficulty) { difficulty = it }
             }
@@ -114,10 +114,11 @@ fun GameSetupScreen(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SummaryLine("Modo", selectedMode)
                 SummaryLine("Mapa", mapSize)
-                SummaryLine("Facciones rivales", opponents)
+                SummaryLine("Rivales controlados por IA", opponents)
+                SummaryLine("Facciones totales", (opponents.toInt() + 1).toString() + " / 20")
                 SummaryLine("Dificultad", difficulty)
                 SummaryLine("Territorios", territoryCount.toString())
-                Text("La configuración de mapa y facciones se aplicará al generar el mundo. Los modos campaña y personalizado todavía comparten las reglas básicas de esta versión.", color = SetupMuted, fontSize = 10.sp)
+                Text("La partida admite hasta 20 facciones: tú y hasta 19 rivales IA. La IA adapta sus decisiones a la presión recibida. Campaña y personalizado aún comparten reglas básicas.", color = SetupMuted, fontSize = 10.sp)
             }
         }
 
