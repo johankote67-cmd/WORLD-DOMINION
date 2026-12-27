@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 
 @Composable
-fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), onBack: () -> Unit = {}) {
+fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), gameMode: String = "CONQUISTA INDIVIDUAL", onBack: () -> Unit = {}) {
     val simulation = remember { WorldSimulation(territoryCount = 100) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
@@ -34,7 +34,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), onBack: () -> Unit = {})
             Text("WORLD DOMINION", color = Color.White, fontSize = 20.sp)
             Button(onClick = onBack) { Text("MENÚ") }
         }
-        Text("Prototipo · 100 territorios · %.1f s".format(elapsed), color = Color.LightGray)
+        Text("$gameMode · Prototipo de 100 territorios · %.1f s".format(elapsed), color = Color.LightGray)
         Canvas(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235))) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = min(size.width, size.height) * 0.39f
