@@ -3,16 +3,24 @@ package com.worlddominion
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
+
+data class Landmass(
+    val id: Int,
+    val centerX: Float,
+    val centerY: Float,
+    val radiusX: Float,
+    val radiusY: Float
+)
 
 data class Territory(
     val id: Int,
     val x: Float,
     val y: Float,
     var owner: Int,
+    val landmassId: Int,
     var units: Float = 20f,
     val neighbors: MutableList<Int> = mutableListOf()
 )
@@ -24,53 +32,88 @@ class WorldSimulation(
     val factionCount: Int = 6,
     private val productionPerSecond: Float = 0.8f
 ) {
+    val landmasses: List<Landmass> = createLandmasses()
     val territories: MutableList<Territory> = createInitialWorld(territoryCount)
     var elapsedSeconds: Float = 0f
         private set
 
-    // La memoria se conserva durante toda la partida: la IA reacciona a la presión recibida.
     private val threatMemory = FloatArray(factionCount)
     private val factionAttackCooldown = FloatArray(factionCount)
     private var playerAttacks = 0
     private var playerSuccessfulAttacks = 0
 
+    private fun createLandmasses(): List<Landmass> = listOf(
+        Landmass(0, -0.57f, -0.43f, 0.25f, 0.19f),
+        Landmass(1, -0.04f, -0.57f, 0.24f, 0.17f),
+        Landmass(2, 0.53f, -0.39f, 0.25f, 0.20f),
+        Landmass(3, -0.59f, 0.30f, 0.24f, 0.20f),
+        Landmass(4, -0.06f, 0.27f, 0.29f, 0.22f),
+        Landmass(5, 0.55f, 0.37f, 0.23f, 0.19f),
+        Landmass(6, 0.28f, -0.01f, 0.12f, 0.10f)
+    )
+
     private fun createInitialWorld(count: Int): MutableList<Territory> {
         require(count >= factionCount) { "Each faction needs at least one territory." }
         require(factionCount in 2..20) { "Faction count must be between 2 and 20." }
 
-        val result = MutableList(count) { index ->
-            // Distribución de espiral de Fermat: compacta, determinista y sin anillo vacío.
-            val angle = index * 2.3999632
-            val radius = sqrt((index + 0.5) / count.toDouble()) * 0.94
-            val x = (cos(angle) * radius).toFloat()
-            val y = (sin(angle) * radius).toFloat()
-            val sector = ((atan2(y.toDouble(), x.toDouble()) + PI) / (2.0 * PI) * factionCount)
-                .toInt().coerceIn(0, factionCount - 1)
-            Territory(index, x, y, sector, units = 24f)
+        val points = mutableListOf<Triple<Float, Float, Int>>()
+        val baseCount = count / landmasses.size
+        val remainder = count % landmasses.size
+
+        landmasses.forEach { land ->
+            val amount = baseCount + if (land.id < remainder) 1 else 0
+            repeat(amount) { localIndex ->
+                val angle = localIndex * 2.3999632
+                val radial = sqrt((localIndex + 0.5) / amount.toDouble()).toFloat() * 0.82f
+                val wobble = 1f + 0.10f * sin(localIndex * 1.73 + land.id)
+                val x = (land.centerX + cos(angle).toFloat() * radial * land.radiusX * wobble)
+                    .coerceIn(-0.91f, 0.91f)
+                val y = (land.centerY + sin(angle).toFloat() * radial * land.radiusY * wobble)
+                    .coerceIn(-0.91f, 0.91f)
+                points += Triple(x, y, land.id)
+            }
         }
 
-        // Cada nodo se conecta con sus tres vecinos geométricamente más cercanos.
-        result.forEach { territory ->
-            val nearest = result.asSequence()
-                .filter { it.id != territory.id }
-                .map { other ->
-                    val dx = territory.x - other.x
-                    val dy = territory.y - other.y
-                    other.id to (dx * dx + dy * dy)
+        // Las facciones comienzan en territorios semilla distintos y se expanden por proximidad.
+        val seeds = (0 until factionCount).map { faction ->
+            (faction * count / factionCount).coerceIn(0, count - 1)
+        }
+        val result = points.mapIndexed { index, point ->
+            val owner = seeds.indices.minByOrNull { faction ->
+                val seed = points[seeds[faction]]
+                val dx = point.first - seed.first
+                val dy = point.second - seed.second
+                dx * dx + dy * dy
+            } ?: 0
+            Territory(index, point.first, point.second, owner, point.third, units = 24f)
+        }.toMutableList()
+
+        // Las conexiones terrestres solo se crean dentro de una misma masa de tierra.
+        landmasses.forEach { land ->
+            val group = result.filter { it.landmassId == land.id }
+            group.forEach { territory ->
+                val nearest = group.asSequence()
+                    .filter { it.id != territory.id }
+                    .map { other ->
+                        val dx = territory.x - other.x
+                        val dy = territory.y - other.y
+                        other.id to (dx * dx + dy * dy)
+                    }
+                    .sortedBy { it.second }
+                    .take(min(3, group.size - 1))
+                    .map { it.first }
+                territory.neighbors.addAll(nearest)
+            }
+
+            // Respaldo de conectividad dentro de cada continente/isla.
+            val ordered = group.sortedBy { atan2(it.y - land.centerY, it.x - land.centerX) }
+            ordered.forEachIndexed { index, territory ->
+                if (ordered.size > 1) {
+                    val next = ordered[(index + 1) % ordered.size]
+                    if (next.id !in territory.neighbors) territory.neighbors += next.id
+                    if (territory.id !in next.neighbors) next.neighbors += territory.id
                 }
-                .sortedBy { it.second }
-                .take(min(3, count - 1))
-                .map { it.first }
-            territory.neighbors.addAll(nearest)
-        }
-
-        // Un anillo angular de respaldo evita componentes aislados en mapas pequeños.
-        val angularOrder = result.sortedBy { atan2(it.y, it.x) }
-        angularOrder.forEachIndexed { index, territory ->
-            val next = angularOrder[(index + 1) % count].id
-            if (next != territory.id && next !in territory.neighbors) territory.neighbors += next
-            val other = result[next]
-            if (territory.id !in other.neighbors) other.neighbors += territory.id
+            }
         }
         return result
     }
@@ -94,7 +137,8 @@ class WorldSimulation(
         val target = territories[targetId]
         if (source.owner != 0) return AttackResult(false, "Solo puedes ordenar ataques desde tus territorios.")
         if (source.owner == target.owner) return AttackResult(false, "Ese territorio ya es tuyo.")
-        if (targetId !in source.neighbors) return AttackResult(false, "Solo puedes atacar territorios conectados.")
+        if (source.landmassId != target.landmassId) return AttackResult(false, "Hay agua entre ambos territorios. Necesitas una ruta naval.")
+        if (targetId !in source.neighbors) return AttackResult(false, "Solo puedes atacar territorios terrestres conectados.")
         val committed = (source.units * 0.5f).toInt().toFloat()
         if (committed < 1f) return AttackResult(false, "Necesitas más unidades para atacar.")
         playerAttacks++
@@ -124,7 +168,7 @@ class WorldSimulation(
                 if (source.units < 14f) continue
                 for (neighborId in source.neighbors) {
                     val target = territories[neighborId]
-                    if (target.owner == faction) continue
+                    if (target.owner == faction || target.landmassId != source.landmassId) continue
                     val force = source.units * 0.45f
                     val ratio = force / (target.units + 1f)
                     val defensiveExposure = source.neighbors.count { territories[it].owner != faction }
@@ -144,7 +188,6 @@ class WorldSimulation(
             val target = bestTarget ?: continue
             val adaptiveRisk = (baseRisk - threatMemory[faction] * 0.035f).coerceIn(0.30f, 0.95f)
             val force = (source.units * 0.45f).toInt().toFloat()
-            // La IA no ve unidades ocultas ni recibe recursos extra: decide con el mismo estado visible.
             if (force >= target.units * adaptiveRisk + 5f) {
                 source.units -= force
                 resolveBattle(target, faction, force)
