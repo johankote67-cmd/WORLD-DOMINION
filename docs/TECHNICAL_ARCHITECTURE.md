@@ -15,7 +15,7 @@ Utiliza Compose Canvas para dibujar conexiones y territorios. La paleta admite e
 Configura modo, tamaño de mapa, cantidad de rivales y dificultad. El límite actual es 20 facciones totales: 1 jugador y hasta 19 IA.
 
 ### Generación del mundo
-Distribuye los nodos mediante una espiral determinista dentro de un disco. Conecta cada nodo con sus vecinos geométricamente más cercanos y añade conexiones de respaldo para evitar redes aisladas.
+Genera siete masas terrestres deterministas de tamaños distintos. Distribuye territorios dentro de cada continente/isla y conecta vecinos cercanos únicamente dentro de la misma masa. El océano bloquea ataques terrestres entre masas; el transporte naval aún no está implementado.
 
 ### Inteligencia artificial
 Cada facción evalúa objetivos vecinos usando fuerza relativa, defensa, exposición y presión sobre el jugador. Conserva memoria de ataques recibidos durante la partida y ajusta su agresividad. Es IA adaptativa basada en reglas; no es un modelo de aprendizaje automático ni conserva aprendizaje entre partidas.
@@ -24,10 +24,10 @@ Cada facción evalúa objetivos vecinos usando fuerza relativa, defensa, exposic
 Jugador e IA comparten producción y resolución de combate. No existen bonificaciones ocultas para la IA. Las diferencias de dificultad afectan prudencia y frecuencia de decisión.
 
 ## Rendimiento y escalado
-Los tamaños actuales son 60, 100 y 200 territorios. El objetivo de 20,000 territorios no está validado. Riesgos pendientes: recomposición de Canvas, búsqueda de vecinos, coste de turnos de IA y densidad visual.
+Los tamaños seleccionables actuales son 200, 500 y 1,000 territorios. El objetivo de 20,000 territorios no está validado. Riesgos pendientes: recomposición de Canvas, búsqueda de vecinos, coste de turnos de IA y densidad visual.
 
 Plan de pruebas:
-1. Compilación y jugabilidad con 60/100/200 territorios.
+1. Compilación y jugabilidad con 200/500/1,000 territorios.
 2. Pruebas con 20 facciones simultáneas.
 3. Medir latencia, memoria y fluidez con 500 y 2,000 territorios.
 4. Evaluar 20,000 territorios solo después de optimización y pruebas en dispositivos reales.
