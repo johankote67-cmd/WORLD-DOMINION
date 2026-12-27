@@ -17,11 +17,11 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 
 private val FactionPalette = listOf(
-    Color(0xFFEF4444), Color(0xFF22C55E), Color(0xFFEAB308), Color(0xFFA855F7),
-    Color(0xFFF97316), Color(0xFF00BCD4), Color(0xFFFF69B4), Color(0xFF8B5CF6),
-    Color(0xFF84CC16), Color(0xFF06B6D4), Color(0xFFFB7185), Color(0xFFA3A3A3),
-    Color(0xFF92400E), Color(0xFF14B8A6), Color(0xFF6366F1), Color(0xFFF43F5E),
-    Color(0xFF65A30D), Color(0xFF0EA5E9), Color(0xFFCBD5E1)
+    Color(0xFF2478F5), Color(0xFFE32636), Color(0xFF32A852), Color(0xFFFFD000),
+    Color(0xFF8E44AD), Color(0xFF00BCD4), Color(0xFFFF7A1A), Color(0xFFFFFFFF),
+    Color(0xFF000000), Color(0xFFFF69B4), Color(0xFF795548), Color(0xFF808080),
+    Color(0xFF00A86B), Color(0xFF00BFFF), Color(0xFFB22222), Color(0xFFB7D43A),
+    Color(0xFFFFDAB9), Color(0xFF7FFFD4), Color(0xFF6F42C1), Color(0xFFFFD700)
 )
 
 @Composable
@@ -58,7 +58,7 @@ fun WorldScreen(
         }
     }
 
-    val factionColors = listOf(playerColor) + FactionPalette
+    val factionColors = listOf(playerColor) + FactionPalette.filterNot { it == playerColor }
     val playerTerritories = simulation.territories.count { it.owner == 0 }
     val aliveFactions = simulation.territories.map { it.owner }.distinct().size
 
