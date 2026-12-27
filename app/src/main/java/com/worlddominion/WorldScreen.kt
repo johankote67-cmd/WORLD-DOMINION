@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -120,6 +121,22 @@ fun WorldScreen(
             val screenPoints = simulation.territories.map { territory ->
                 Offset(center.x + territory.x * radius, center.y + territory.y * radius)
             }
+            // Siluetas suaves de continentes: el espacio azul representa océano.
+            simulation.landmasses.forEach { land ->
+                val landCenter = Offset(center.x + land.centerX * radius, center.y + land.centerY * radius)
+                val landSize = Size(land.radiusX * radius * 2.05f, land.radiusY * radius * 2.05f)
+                drawOval(
+                    color = Color(0xFF47765B).copy(alpha = 0.34f),
+                    topLeft = Offset(landCenter.x - landSize.width / 2f, landCenter.y - landSize.height / 2f),
+                    size = landSize
+                )
+                drawOval(
+                    color = Color(0xFF83A987).copy(alpha = 0.48f),
+                    topLeft = Offset(landCenter.x - landSize.width / 2f, landCenter.y - landSize.height / 2f),
+                    size = landSize,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f)
+                )
+            }
             simulation.territories.forEach { territory ->
                 val start = screenPoints[territory.id]
                 territory.neighbors.forEach { neighborId ->
@@ -136,7 +153,7 @@ fun WorldScreen(
             }
         }
         Text(status, color = Color(0xFFFFD27A), fontSize = 12.sp)
-        Text("20 colores · IA adaptativa · Ataques conectados · Sin bonificaciones ocultas", color = Color.LightGray, fontSize = 10.sp)
+        Text("Continentes e islas · Océanos · Rutas navales pendientes · IA adaptativa", color = Color.LightGray, fontSize = 10.sp)
         Button(onClick = { running = !running }, modifier = Modifier.fillMaxWidth()) {
             Text(if (running) "PAUSAR PARTIDA" else "INICIAR PARTIDA")
         }
