@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 var screen by remember { mutableStateOf("menu") }
                 var playerColor by remember { mutableStateOf(Color(0xFF2478F5)) }
-                var selectedMode by remember { mutableStateOf("CONQUISTA INDIVIDUAL") }
+                var gameConfig by remember { mutableStateOf(GameConfig()) }
 
                 when (screen) {
                     "menu" -> MainMenu(onPlay = { chosenColor ->
@@ -24,14 +24,14 @@ class MainActivity : ComponentActivity() {
                     "setup" -> GameSetupScreen(
                         playerColor = playerColor,
                         onBack = { screen = "menu" },
-                        onStart = { mode ->
-                            selectedMode = mode
+                        onStart = { config ->
+                            gameConfig = config
                             screen = "game"
                         }
                     )
                     else -> WorldScreen(
                         playerColor = playerColor,
-                        gameMode = selectedMode,
+                        config = gameConfig,
                         onBack = { screen = "setup" }
                     )
                 }
