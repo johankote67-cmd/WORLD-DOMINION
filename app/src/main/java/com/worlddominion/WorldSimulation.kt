@@ -65,7 +65,7 @@ class WorldSimulation(
             repeat(amount) { localIndex ->
                 val angle = localIndex * 2.3999632
                 val radial = sqrt((localIndex + 0.5) / amount.toDouble()).toFloat() * 0.82f
-                val wobble = 1f + 0.10f * sin(localIndex * 1.73 + land.id)
+                val wobble = 1f + 0.10f * sin(localIndex * 1.73 + land.id).toFloat()
                 val x = (land.centerX + cos(angle).toFloat() * radial * land.radiusX * wobble)
                     .coerceIn(-0.91f, 0.91f)
                 val y = (land.centerY + sin(angle).toFloat() * radial * land.radiusY * wobble)
