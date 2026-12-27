@@ -15,11 +15,10 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 
 @Composable
-fun WorldScreen() {
+fun WorldScreen(onBack: () -> Unit = {}) {
     val simulation = remember { WorldSimulation(territoryCount = 100) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
-
     LaunchedEffect(running) {
         while (running) {
             delay(100L)
@@ -27,23 +26,16 @@ fun WorldScreen() {
             elapsed = simulation.elapsedSeconds
         }
     }
-
-    val factionColors = listOf(
-        Color(0xFF3B82F6), Color(0xFFEF4444), Color(0xFF22C55E),
-        Color(0xFFEAB308), Color(0xFFA855F7), Color(0xFFF97316)
-    )
-
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFF101827)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("WORLD DOMINION", color = Color.White, fontSize = 24.sp)
-        Text("Prototipo nativo · 100 territorios · " + "%.1f".format(elapsed) + " s",
-            color = Color.LightGray)
-
-        Canvas(
-            modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235))
-        ) {
+    val factionColors = listOf(Color(0xFF3B82F6), Color(0xFFEF4444), Color(0xFF22C55E),
+        Color(0xFFEAB308), Color(0xFFA855F7), Color(0xFFF97316))
+    Column(Modifier.fillMaxSize().background(Color(0xFF101827)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("WORLD DOMINION", color = Color.White, fontSize = 20.sp)
+            Button(onClick = onBack) { Text("MENÚ") }
+        }
+        Text("Prototipo · 100 territorios · %.1f s".format(elapsed), color = Color.LightGray)
+        Canvas(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235))) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = min(size.width, size.height) * 0.39f
             val points = simulation.territories.map { t ->
@@ -52,20 +44,17 @@ fun WorldScreen() {
             simulation.territories.forEach { territory ->
                 val start = points[territory.id]
                 territory.neighbors.forEach { neighborId ->
-                    if (neighborId > territory.id) {
-                        drawLine(Color(0xFF536174), start, points[neighborId], strokeWidth = 1.2f)
-                    }
+                    if (neighborId > territory.id) drawLine(Color(0xFF536174), start,
+                        points[neighborId], strokeWidth = 1.2f)
                 }
             }
             simulation.territories.forEach { territory ->
-                drawCircle(factionColors[territory.owner % factionColors.size], 5.5f, points[territory.id])
+                drawCircle(factionColors[territory.owner % factionColors.size], 5.5f,
+                    points[territory.id])
             }
         }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = { running = !running }) {
-                Text(if (running) "Pausar" else "Iniciar")
-            }
+        Button(onClick = { running = !running }) {
+            Text(if (running) "Pausar" else "Iniciar simulación")
         }
     }
 }
