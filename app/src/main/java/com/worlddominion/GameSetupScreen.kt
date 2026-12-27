@@ -33,7 +33,7 @@ private data class MatchMode(val title: String, val subtitle: String, val icon: 
 fun GameSetupScreen(
     playerColor: Color,
     onBack: () -> Unit,
-    onStart: (String) -> Unit
+    onStart: (GameConfig) -> Unit
 ) {
     val modes = listOf(
         MatchMode("CONQUISTA INDIVIDUAL", "Enfréntate a las facciones controladas por la IA.", "♟"),
@@ -44,6 +44,7 @@ fun GameSetupScreen(
     var mapSize by remember { mutableStateOf("Mediano") }
     var opponents by remember { mutableStateOf("5") }
     var difficulty by remember { mutableStateOf("Experta") }
+    val territoryCount = when (mapSize) { "Pequeño" -> 60; "Grande" -> 200; else -> 100 }
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -115,12 +116,13 @@ fun GameSetupScreen(
                 SummaryLine("Mapa", mapSize)
                 SummaryLine("Facciones rivales", opponents)
                 SummaryLine("Dificultad", difficulty)
-                Text("Las opciones se muestran en esta pantalla de preparación. La aplicación aún utiliza el prototipo de simulación actual al entrar a la partida.", color = SetupMuted, fontSize = 10.sp)
+                SummaryLine("Territorios", territoryCount.toString())
+                Text("La configuración de mapa y facciones se aplicará al generar el mundo. Los modos campaña y personalizado todavía comparten las reglas básicas de esta versión.", color = SetupMuted, fontSize = 10.sp)
             }
         }
 
         Button(
-            onClick = { onStart(selectedMode) },
+            onClick = { onStart(GameConfig(selectedMode, territoryCount, opponents.toInt(), difficulty)) },
             modifier = Modifier.fillMaxWidth().height(58.dp),
             shape = RoundedCornerShape(13.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9A650C), contentColor = Color.White),
