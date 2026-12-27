@@ -15,7 +15,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.min
 
 @Composable
-fun WorldScreen(onBack: () -> Unit = {}) {
+fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), onBack: () -> Unit = {}) {
     val simulation = remember { WorldSimulation(territoryCount = 100) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
@@ -26,7 +26,7 @@ fun WorldScreen(onBack: () -> Unit = {}) {
             elapsed = simulation.elapsedSeconds
         }
     }
-    val factionColors = listOf(Color(0xFF3B82F6), Color(0xFFEF4444), Color(0xFF22C55E),
+    val factionColors = listOf(playerColor, Color(0xFFEF4444), Color(0xFF22C55E),
         Color(0xFFEAB308), Color(0xFFA855F7), Color(0xFFF97316))
     Column(Modifier.fillMaxSize().background(Color(0xFF101827)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
