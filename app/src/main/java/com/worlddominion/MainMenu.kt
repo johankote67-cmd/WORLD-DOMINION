@@ -31,13 +31,25 @@ private val BlueLine = Color(0xFF24558A)
 
 private val PlayerPalette = listOf(
     Color(0xFF2478F5), // Azul
-    Color(0xFFE64747), // Rojo
-    Color(0xFF6ACB48), // Verde
-    Color(0xFFFFC533), // Amarillo
-    Color(0xFFB04DE0), // Morado
-    Color(0xFF18C7D8), // Cian
-    Color(0xFFFF8A32), // Naranja
-    Color(0xFFE9EDF5)  // Blanco
+    Color(0xFFE32636), // Rojo
+    Color(0xFF32A852), // Verde
+    Color(0xFFFFD000), // Amarillo
+    Color(0xFF8E44AD), // Morado
+    Color(0xFF00BCD4), // Cian
+    Color(0xFFFF7A1A), // Naranja
+    Color(0xFFFFFFFF), // Blanco
+    Color(0xFF000000), // Negro
+    Color(0xFFFF69B4), // Rosa
+    Color(0xFF795548), // Marrón
+    Color(0xFF808080), // Gris
+    Color(0xFF00A86B), // Esmeralda
+    Color(0xFF00BFFF), // Azul cielo
+    Color(0xFFB22222), // Carmesí
+    Color(0xFFB7D43A), // Lima
+    Color(0xFFFFDAB9), // Durazno
+    Color(0xFF7FFFD4), // Aguamarina
+    Color(0xFF6F42C1), // Violeta
+    Color(0xFFFFD700)  // Dorado
 )
 
 @Composable
@@ -79,37 +91,24 @@ fun MainMenu(onPlay: (Color) -> Unit) {
         Text("ELIGE EL COLOR DE TU FACCIÓN", color = Color(0xFFEAF2FF),
             fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlayerPalette.take(4).forEach { color ->
-                ColorChoice(color = color, selected = selectedColor == color) {
-                    selectedColor = color
+        PlayerPalette.chunked(5).forEach { colorRow ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                colorRow.forEach { color ->
+                    ColorChoice(color = color, selected = selectedColor == color) {
+                        selectedColor = color
+                    }
                 }
             }
+            Spacer(Modifier.height(9.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PlayerPalette.drop(4).forEach { color ->
-                ColorChoice(color = color, selected = selectedColor == color) {
-                    selectedColor = color
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Color seleccionado",
-            color = Color(0xFF9FB2CC),
-            fontSize = 11.sp
-        )
+        Spacer(Modifier.height(2.dp))
+        Text("Color seleccionado", color = Color(0xFF9FB2CC), fontSize = 11.sp)
         Spacer(Modifier.height(5.dp))
-        Box(Modifier.size(20.dp).background(selectedColor, CircleShape)
+        Box(Modifier.size(22.dp).background(selectedColor, CircleShape)
             .border(2.dp, Color.White, CircleShape))
         Spacer(Modifier.height(16.dp))
         MenuButton("▶     JUGAR", true) { onPlay(selectedColor) }
@@ -135,7 +134,10 @@ private fun ColorChoice(color: Color, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(29.dp).background(color, CircleShape))
+        Box(
+            Modifier.size(29.dp).background(color, CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape)
+        )
     }
 }
 
