@@ -2,6 +2,7 @@ package com.worlddominion
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -9,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -21,18 +23,28 @@ fun WorldScreen(
     onBack: () -> Unit = {}
 ) {
     val simulation = remember(config) {
-        WorldSimulation(
-            territoryCount = config.territoryCount,
-            factionCount = config.factionCount
-        )
+        WorldSimulation(territoryCount = config.territoryCount, factionCount = config.factionCount)
     }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
+    var selectedTerritory by remember { mutableStateOf<Int?>(null) }
+    var status by remember { mutableStateOf("Selecciona uno de tus territorios y después un vecino enemigo.") }
+    var aiClock by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(running) {
         while (running) {
             delay(100L)
             simulation.advance(0.1f)
+            aiClock += 0.1f
+            if (aiClock >= when (config.difficulty.lowercase()) {
+                    "fácil" -> 3f
+                    "normal" -> 2f
+                    "difícil" -> 1.5f
+                    else -> 1f
+                }) {
+                simulation.aiTurn(config.difficulty)
+                aiClock = 0f
+            }
             elapsed = simulation.elapsedSeconds
         }
     }
@@ -42,10 +54,13 @@ fun WorldScreen(
         Color(0xFFA855F7), Color(0xFFF97316), Color(0xFF00BCD4), Color(0xFFFF69B4)
     )
     val playerTerritories = simulation.territories.count { it.owner == 0 }
+    val points = remember(config.territoryCount) {
+        simulation.territories.map { Offset(it.x, it.y) }
+    }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF101827)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        Modifier.fillMaxSize().background(Color(0xFF101827)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("WORLD DOMINION", color = Color.White, fontSize = 20.sp)
@@ -54,52 +69,77 @@ fun WorldScreen(
         Text(config.mode, color = Color(0xFFFFC247), fontSize = 13.sp)
         Text(
             "${config.mapLabel} · ${config.territoryCount} territorios · ${config.factionCount} facciones",
-            color = Color.LightGray,
-            fontSize = 12.sp
+            color = Color.LightGray, fontSize = 12.sp
         )
         Text(
             "IA: ${config.difficulty} · Tus territorios: $playerTerritories · %.1f s".format(elapsed),
-            color = Color.LightGray,
-            fontSize = 11.sp
+            color = Color.LightGray, fontSize = 11.sp
         )
         Canvas(
-            Modifier.weight(1f).fillMaxWidth()
-                .background(Color(0xFF172235))
+            Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235))
+                .pointerInput(running, selectedTerritory, elapsed) {
+                    detectTapGestures { tap ->
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val radius = min(size.width, size.height) * 0.39f
+                        val tapped = simulation.territories.minByOrNull { territory ->
+                            val px = center.x + territory.x * radius
+                            val py = center.y + territory.y * radius
+                            (tap.x - px) * (tap.x - px) + (tap.y - py) * (tap.y - py)
+                        } ?: return@detectTapGestures
+                        val px = center.x + tapped.x * radius
+                        val py = center.y + tapped.y * radius
+                        val hitRadius = (size.width * 0.045f).coerceAtLeast(18f)
+                        val distance = (tap.x - px) * (tap.x - px) + (tap.y - py) * (tap.y - py)
+                        if (distance > hitRadius * hitRadius) return@detectTapGestures
+
+                        if (selectedTerritory == null) {
+                            if (tapped.owner == 0) {
+                                selectedTerritory = tapped.id
+                                status = "Territorio ${tapped.id + 1} seleccionado. Elige un vecino enemigo."
+                            } else status = "Primero selecciona un territorio tuyo."
+                        } else {
+                            val sourceId = selectedTerritory!!
+                            if (tapped.id == sourceId) {
+                                selectedTerritory = null
+                                status = "Selección cancelada."
+                            } else {
+                                val result = simulation.attack(sourceId, tapped.id)
+                                status = result.message
+                                selectedTerritory = null
+                            }
+                        }
+                    }
+                }
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = min(size.width, size.height) * 0.39f
-            val points = simulation.territories.map { territory ->
-                Offset(
-                    center.x + territory.x * radius,
-                    center.y + territory.y * radius
-                )
+            val screenPoints = simulation.territories.map { territory ->
+                Offset(center.x + territory.x * radius, center.y + territory.y * radius)
             }
             simulation.territories.forEach { territory ->
-                val start = points[territory.id]
+                val start = screenPoints[territory.id]
                 territory.neighbors.forEach { neighborId ->
                     if (neighborId > territory.id) {
-                        drawLine(Color(0xFF536174), start, points[neighborId], strokeWidth = 1.2f)
+                        drawLine(Color(0xFF536174), start, screenPoints[neighborId], strokeWidth = 1.2f)
                     }
                 }
             }
             simulation.territories.forEach { territory ->
+                val point = screenPoints[territory.id]
+                if (selectedTerritory == territory.id) {
+                    drawCircle(Color.White, 11f, point)
+                }
                 drawCircle(
                     factionColors[territory.owner % factionColors.size],
-                    if (territory.owner == 0) 6.5f else 5.5f,
-                    points[territory.id]
+                    if (territory.owner == 0) 7f else 6f,
+                    point
                 )
             }
         }
-        Button(
-            onClick = { running = !running },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(if (running) "PAUSAR SIMULACIÓN" else "INICIAR SIMULACIÓN")
+        Text(status, color = Color(0xFFFFD27A), fontSize = 12.sp)
+        Text("Producción automática · Ataque: 50% de tus unidades · La IA también conquista", color = Color.LightGray, fontSize = 10.sp)
+        Button(onClick = { running = !running }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (running) "PAUSAR PARTIDA" else "INICIAR PARTIDA")
         }
-        Text(
-            "El tamaño y número de facciones ya se aplican. Combate, IA por dificultad y reglas especiales de campaña siguen en desarrollo.",
-            color = Color(0xFF9FB2CC),
-            fontSize = 10.sp
-        )
     }
 }
