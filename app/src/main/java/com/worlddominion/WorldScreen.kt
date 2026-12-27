@@ -93,7 +93,7 @@ fun WorldScreen(
                         } ?: return@detectTapGestures
                         val px = center.x + tapped.x * radius
                         val py = center.y + tapped.y * radius
-                        val hitRadius = (size.width * (if (config.territoryCount <= 60) 0.045f else if (config.territoryCount <= 100) 0.032f else 0.023f)).coerceAtLeast(9f)
+                        val hitRadius = (size.width * (if (config.territoryCount <= 200) 0.026f else if (config.territoryCount <= 500) 0.016f else 0.010f)).coerceAtLeast(5f)
                         val distance = (tap.x - px) * (tap.x - px) + (tap.y - py) * (tap.y - py)
                         if (distance > hitRadius * hitRadius) return@detectTapGestures
 
@@ -148,7 +148,7 @@ fun WorldScreen(
             simulation.territories.forEach { territory ->
                 val point = screenPoints[territory.id]
                 if (selectedTerritory == territory.id) drawCircle(Color.White, 10f, point)
-                val nodeRadius = if (config.territoryCount <= 60) 6f else if (config.territoryCount <= 100) 5f else 3.5f
+                val nodeRadius = if (config.territoryCount <= 200) 5f else if (config.territoryCount <= 500) 3.5f else 2.4f
                 drawCircle(factionColors[territory.owner], nodeRadius, point)
             }
         }
