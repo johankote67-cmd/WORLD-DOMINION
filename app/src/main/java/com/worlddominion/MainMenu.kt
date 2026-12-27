@@ -1,15 +1,19 @@
 package com.worlddominion
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,8 +29,20 @@ private val Gold = Color(0xFFFFC247)
 private val Navy = Color(0xFF050D1B)
 private val BlueLine = Color(0xFF24558A)
 
+private val PlayerPalette = listOf(
+    Color(0xFF2478F5), // Azul
+    Color(0xFFE64747), // Rojo
+    Color(0xFF6ACB48), // Verde
+    Color(0xFFFFC533), // Amarillo
+    Color(0xFFB04DE0), // Morado
+    Color(0xFF18C7D8), // Cian
+    Color(0xFFFF8A32), // Naranja
+    Color(0xFFE9EDF5)  // Blanco
+)
+
 @Composable
-fun MainMenu(onPlay: () -> Unit) {
+fun MainMenu(onPlay: (Color) -> Unit) {
+    var selectedColor by remember { mutableStateOf(PlayerPalette.first()) }
     val background = Brush.verticalGradient(
         listOf(Color(0xFF102746), Navy, Color(0xFF020711))
     )
@@ -48,7 +64,7 @@ fun MainMenu(onPlay: () -> Unit) {
             fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp,
             textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
-        GlobeArtwork(Modifier.fillMaxWidth().height(230.dp))
+        GlobeArtwork(Modifier.fillMaxWidth().height(210.dp))
         Row(
             modifier = Modifier.fillMaxWidth().background(Color(0xCC071426), RoundedCornerShape(24.dp))
                 .padding(vertical = 10.dp),
@@ -60,18 +76,66 @@ fun MainMenu(onPlay: () -> Unit) {
                 fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         }
         Spacer(Modifier.height(18.dp))
-        MenuButton("▶     JUGAR", true, onPlay)
+        Text("ELIGE EL COLOR DE TU FACCIÓN", color = Color(0xFFEAF2FF),
+            fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PlayerPalette.take(4).forEach { color ->
+                ColorChoice(color = color, selected = selectedColor == color) {
+                    selectedColor = color
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PlayerPalette.drop(4).forEach { color ->
+                ColorChoice(color = color, selected = selectedColor == color) {
+                    selectedColor = color
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Color seleccionado",
+            color = Color(0xFF9FB2CC),
+            fontSize = 11.sp
+        )
+        Spacer(Modifier.height(5.dp))
+        Box(Modifier.size(20.dp).background(selectedColor, CircleShape)
+            .border(2.dp, Color.White, CircleShape))
+        Spacer(Modifier.height(16.dp))
+        MenuButton("▶     JUGAR", true) { onPlay(selectedColor) }
         Spacer(Modifier.height(10.dp))
         MenuButton("⚙     CONFIGURACIÓN", false) { }
         Spacer(Modifier.height(10.dp))
         MenuButton("▥     ESTADÍSTICAS", false) { }
-        Spacer(Modifier.height(10.dp))
-        MenuButton("?     AYUDA", false) { }
         Spacer(Modifier.height(18.dp))
         Text("UN MUNDO, UN SOLO LÍDER.", color = Color(0xFFB9C8DC),
             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
         Text("Estrategia • Expansión • Dominio", color = Color(0xFF71849D), fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun ColorChoice(color: Color, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(48.dp)
+            .background(Color(0xFF0A1A30), CircleShape)
+            .border(if (selected) 3.dp else 1.dp,
+                if (selected) Color.White else BlueLine, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(29.dp).background(color, CircleShape))
     }
 }
 
@@ -85,9 +149,7 @@ private fun MenuButton(label: String, primary: Boolean, onClick: () -> Unit) {
             containerColor = if (primary) Color(0xFF9A650C) else Color(0xFF0A1A30),
             contentColor = if (primary) Color.White else Color(0xFFE0EAF8)
         ),
-        border = androidx.compose.foundation.BorderStroke(
-            if (primary) 2.dp else 1.dp, if (primary) Gold else BlueLine
-        ),
+        border = BorderStroke(if (primary) 2.dp else 1.dp, if (primary) Gold else BlueLine),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = if (primary) 7.dp else 1.dp)
     ) {
         Text(label, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
