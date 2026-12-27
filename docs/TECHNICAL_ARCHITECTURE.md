@@ -1,47 +1,40 @@
-# Arquitectura técnica inicial
+# Arquitectura técnica — Android nativo
 
-## Principio
-Separar el estado lógico de los territorios de su representación visual. Evitar crear miles de objetos visuales innecesarios.
+## Decisión tecnológica
 
-## Sistemas
+La plataforma objetivo es Android y la implementación principal será Kotlin nativo. Se abandona GDevelop como motor. La interfaz inicial usa Jetpack Compose; la simulación se mantiene separada de la capa visual.
 
-### WorldGenerator
-Genera posiciones dentro de un límite circular, reduce solapamientos, crea conexiones entre nodos cercanos y permite reproducir mapas mediante una semilla.
+## Módulos
 
-### TerritoryManager
-Mantiene la fuente de verdad:
-- identificador estable;
-- posición;
-- propietario;
-- unidades actuales y capacidad;
-- tasa de producción;
-- vecinos.
+### Simulación (Kotlin)
+Mantiene la fuente de verdad de cada territorio: identificador, posición normalizada, propietario, unidades y vecinos. La simulación debe avanzar con pasos de tiempo controlados y sin depender de la frecuencia de dibujo.
 
-### BattleManager
-Resuelve enfrentamientos y actualiza unidades y propietario mediante reglas documentadas, iguales para jugador e IA.
+### Renderizado (Jetpack Compose Canvas)
+Dibuja conexiones y territorios. Para escalar, se evaluará dibujado agrupado, reducción de detalle, selección espacial y evitar recomposiciones completas por cada cambio pequeño.
 
-### AIController
-Evalúa expansión, defensa, amenazas y oportunidades. Usa perfiles de personalidad como ponderaciones y toma decisiones por intervalos, no necesariamente cada fotograma.
+### Generador del mundo
+Debe producir mapas reproducibles mediante semilla, distribuir nodos dentro de un límite circular y crear conexiones sin solapamientos excesivos. La topología de anillo actual solo es un prototipo visual.
 
-### Renderer
-Dibuja nodos, enlaces y unidades en movimiento. La visualización puede reducir detalle cuando aumenta la carga.
+### Combate
+Resolverá ataques, viajes, refuerzos, defensa y captura con reglas idénticas para jugador e IA.
 
-## Rendimiento
-Riesgos: demasiados objetos activos, IA por fotograma, búsquedas de vecinos costosas, animaciones simultáneas y datos duplicados.
+### IA
+Evaluará expansión, defensa, amenazas y oportunidades por intervalos. Los perfiles de personalidad modificarán prioridades, no recursos ni reglas.
 
-Medidas a evaluar: actualizaciones lógicas por intervalos, estructuras espaciales, simulación simplificada fuera de pantalla, agrupación de dibujo y perfiles de rendimiento en equipos modestos.
+## Rendimiento y escalado
 
-## Primer prototipo
-Validar con 100 territorios:
-1. generación y distribución;
-2. selección;
-3. producción;
-4. envío y movimiento;
-5. combate y captura;
-6. una IA;
-7. estabilidad y rendimiento.
+20,000 territorios es un objetivo de diseño, no una capacidad validada. Riesgos: recomposición excesiva, demasiadas entidades animadas, búsquedas de vecinos costosas, IA ejecutada cada fotograma y asignaciones temporales.
 
-Aumentar después a 500 y 2,000. No asumir que 20,000 ya están soportados.
+Plan de pruebas:
+1. 100 territorios: compilación, renderizado, simulación y controles.
+2. 500 territorios: estabilidad y latencia.
+3. 2,000 territorios: consumo de memoria y tasa de cuadros.
+4. 20,000 territorios: optimización y decisión basada en métricas de dispositivos reales.
 
-## Integración GDevelop
-La implementación jugable se realizará en GDevelop. Estos documentos no sustituyen un proyecto nativo de GDevelop ni prueban que el juego se ejecute en el editor.
+Separar el reloj de simulación del renderizado. Considerar estructuras de datos compactas y cálculos fuera del hilo principal cuando las mediciones lo justifiquen.
+
+## Estado actual
+
+Existe un esqueleto Android Gradle con Kotlin, Jetpack Compose, una simulación básica de producción pasiva y un Canvas que representa 100 nodos en anillo. No se ha confirmado todavía una compilación exitosa. No hay aún movimiento de unidades, captura, IA, guardado ni multijugador.
+
+El código JavaScript en `src/core/simulation.js` se conserva únicamente como referencia histórica y no se integra en la aplicación nativa.
