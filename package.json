@@ -1,0 +1,10 @@
+{
+  "name": "world-dominion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Core simulation prototype for WORLD DOMINION; GDevelop remains the game engine.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
