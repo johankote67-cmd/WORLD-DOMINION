@@ -8,8 +8,8 @@ data class GameConfig(
 ) {
     val factionCount: Int get() = opponents + 1
     val mapLabel: String get() = when (territoryCount) {
-        in 1..75 -> "Pequeño"
-        in 76..150 -> "Mediano"
+        in 1..300 -> "Pequeño"
+        in 301..700 -> "Mediano"
         else -> "Grande"
     }
 }
