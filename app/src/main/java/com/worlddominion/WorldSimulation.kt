@@ -148,6 +148,18 @@ class WorldSimulation(
         return result
     }
 
+    fun navalAttack(fromId: Int, targetId: Int): AttackResult {
+        if (fromId !in territories.indices || targetId !in territories.indices) return AttackResult(false, "Territorio no válido.")
+        val source = territories[fromId]; val target = territories[targetId]
+        if (source.owner != 0) return AttackResult(false, "El barco debe salir de un territorio tuyo.")
+        if (target.owner == 0) return AttackResult(false, "Ese territorio ya es tuyo.")
+        if (source.landmassId == target.landmassId) return AttackResult(false, "Selecciona un territorio separado por el océano.")
+        val committed = (source.units * 0.60f).toInt().toFloat()
+        if (committed < 5f) return AttackResult(false, "Necesitas al menos 9 unidades para organizar el desembarco.")
+        source.units -= committed
+        val result = resolveBattle(target, source.owner, committed)
+        return if (result.success) AttackResult(true, "¡Desembarco exitoso! ${result.message}") else AttackResult(false, "Desembarco rechazado. ${result.message}")
+    }
     fun aiTurn(difficulty: String) {
         val baseRisk = when (difficulty.lowercase()) {
             "fácil" -> 0.92f
