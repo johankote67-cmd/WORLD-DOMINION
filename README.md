@@ -1,34 +1,56 @@
 # WORLD DOMINION
 
-Juego de conquista territorial en tiempo real para **Android**, desarrollado en **Kotlin nativo**.
+Juego de estrategia y conquista territorial en tiempo real para **Android**, desarrollado con **Kotlin y Jetpack Compose**. La partida principal funciona sin conexión.
 
-## Visión
+## Estado actual
 
-Construir un juego offline para un jugador contra varias facciones controladas por IA. El mundo se representa mediante nodos circulares conectados; las unidades viajan entre territorios para atacar, defender y expandirse.
+La versión de desarrollo ya incluye:
 
-## Objetivos de diseño
+- Menú principal y configuración de partida.
+- Mapas de 200, 500 y 1,000 territorios.
+- Siete masas terrestres separadas por océanos.
+- Hasta 20 facciones: jugador y hasta 19 rivales IA.
+- Cuatro dificultades: Fácil, Normal, Difícil y Experta.
+- Producción de unidades, ataques terrestres y resolución de combates.
+- Invasiones navales entre masas terrestres.
+- IA con selección de objetivos, reservas defensivas, perfiles heurísticos y memoria temporal de amenazas.
+- Apoyo aéreo de IA: ataques y transporte limitado de refuerzos.
+- Cuatro espacios de habilidades: avión (ataque/transporte), bomba y escudo; además del barco.
+- Pausa, reanudación y resumen de partida.
 
-- Plataforma principal: Android.
-- Aplicación nativa Kotlin; interfaz inicial con Jetpack Compose.
-- Mapa circular compuesto por territorios/nodos.
-- Objetivo de escala: 20,000 territorios, sujeto a pruebas de rendimiento.
-- Primera versión: offline, un jugador contra IA.
-- Combate en tiempo real.
-- IA experta sin ventajas artificiales: todas las facciones usan las mismas reglas.
-- Escalado de pruebas: 100, 500, 2,000 y después 20,000 territorios.
+## Habilidades implementadas
 
-## Estado del proyecto
+| Habilidad | Función |
+|---|---|
+| Barco | Desembarco entre masas terrestres; compromete 60% de las unidades del origen. |
+| Avión — ataque | Reduce 25% las unidades del territorio enemigo. |
+| Avión — transporte | Mueve hasta 35% de las unidades a otro territorio propio, con límite de 100 en destino. |
+| Bomba | Reduce 45% las unidades enemigas del objetivo. |
+| Escudo | Protege un territorio propio durante 12 segundos; mejora su defensa y reduce pérdidas. |
 
-**Fase 1 — esqueleto Android nativo y prototipo visual inicial.** Ya existe la estructura Gradle, una Activity en Kotlin, una simulación básica de territorios y una pantalla Compose que dibuja 100 nodos en anillo. Todavía no se ha compilado ni probado en un dispositivo; no es una versión jugable completa.
+Los valores de combate y enfriamientos son parámetros de balance sujetos a pruebas.
 
-## Arquitectura
+## Tecnología y estructura
 
-- `app/`: aplicación Android nativa Kotlin.
-- `WorldSimulation.kt`: estado y avance inicial de la simulación.
-- `WorldScreen.kt`: representación inicial con Canvas de Jetpack Compose.
-- `docs/`: diseño y decisiones técnicas.
-- `src/core/simulation.js`: prototipo JavaScript legado, conservado como referencia; no forma parte de la aplicación Android.
+- Android nativo con Kotlin.
+- Interfaz y renderizado con Jetpack Compose Canvas.
+- WorldSimulation.kt: generación del mundo, producción, combate, habilidades e IA.
+- WorldScreen.kt: interfaz de partida, mapa, controles y habilidades.
+- GameConfig.kt y GameSetupScreen.kt: configuración.
+- app/src/test/: pruebas automatizadas de simulación.
+- .github/workflows/: compilación y pruebas Android mediante GitHub Actions.
 
-## Desarrollo
+## Validación y límites
 
-Abrir el repositorio en Android Studio y sincronizar Gradle. El siguiente hito es compilar, ejecutar en emulador/dispositivo y validar la interacción y el rendimiento con 100 territorios antes de implementar combate e IA.
+La compilación y las pruebas automatizadas se ejecutan en GitHub Actions. Esto no garantiza FPS, consumo de batería ni memoria adecuados en todos los teléfonos.
+
+La meta de 20,000 territorios es una aspiración futura, **no una capacidad validada**. Antes de aumentarla se requieren mediciones, optimización y pruebas en dispositivos físicos.
+
+## Sistemas pendientes
+
+- Diferenciar mecánicamente Campaña y Personalizado.
+- Guardado y carga de partidas.
+- Estadísticas persistentes.
+- Pruebas de balance con partidas largas y múltiples configuraciones.
+- Medición de FPS, memoria y consumo en dispositivos Android.
+- Decidir el alcance de economía, tienda, alianzas y progresión.
