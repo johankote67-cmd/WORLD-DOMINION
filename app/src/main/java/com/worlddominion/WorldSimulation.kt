@@ -22,7 +22,8 @@ data class Territory(
     var owner: Int,
     val landmassId: Int,
     var units: Float = 20f,
-    val neighbors: MutableList<Int> = mutableListOf()
+    val neighbors: MutableList<Int> = mutableListOf(),
+    var shieldUntilSeconds: Float = 0f
 )
 
 data class AttackResult(val success: Boolean, val message: String)
@@ -160,6 +161,45 @@ class WorldSimulation(
         val result = resolveBattle(target, source.owner, committed)
         return if (result.success) AttackResult(true, "¡Desembarco exitoso! ${result.message}") else AttackResult(false, "Desembarco rechazado. ${result.message}")
     }
+    fun airStrike(targetId: Int): AttackResult {
+        if (targetId !in territories.indices) return AttackResult(false, "Territorio no válido.")
+        val target = territories[targetId]
+        if (target.owner == 0) return AttackResult(false, "El ataque aéreo solo puede alcanzar territorios enemigos.")
+        target.units = (target.units * 0.75f).coerceAtLeast(1f)
+        return AttackResult(true, "Ataque aéreo: las tropas enemigas se redujeron un 25%.")
+    }
+
+    fun airTransport(fromId: Int, targetId: Int): AttackResult {
+        if (fromId !in territories.indices || targetId !in territories.indices) return AttackResult(false, "Territorio no válido.")
+        if (fromId == targetId) return AttackResult(false, "Elige dos territorios distintos.")
+        val source = territories[fromId]
+        val target = territories[targetId]
+        if (source.owner != 0 || target.owner != 0) return AttackResult(false, "El transporte aéreo solo conecta territorios tuyos.")
+        val capacity = (100f - target.units).coerceAtLeast(0f)
+        val moved = min(source.units * 0.35f, capacity)
+        if (moved < 1f) return AttackResult(false, "No hay capacidad suficiente en el destino o tropas disponibles.")
+        source.units -= moved
+        target.units += moved
+        return AttackResult(true, "Transporte completado: ${moved.toInt()} unidades trasladadas.")
+    }
+
+    fun bombard(targetId: Int): AttackResult {
+        if (targetId !in territories.indices) return AttackResult(false, "Territorio no válido.")
+        val target = territories[targetId]
+        if (target.owner == 0) return AttackResult(false, "La bomba solo puede atacar territorios enemigos.")
+        target.units = (target.units * 0.55f).coerceAtLeast(1f)
+        return AttackResult(true, "Bombardeo: las tropas enemigas se redujeron un 45%.")
+    }
+
+    fun activateShield(targetId: Int): AttackResult {
+        if (targetId !in territories.indices) return AttackResult(false, "Territorio no válido.")
+        val target = territories[targetId]
+        if (target.owner != 0) return AttackResult(false, "El escudo solo protege territorios tuyos.")
+        if (target.shieldUntilSeconds > elapsedSeconds) return AttackResult(false, "Ese territorio ya está protegido.")
+        target.shieldUntilSeconds = elapsedSeconds + 15f
+        return AttackResult(true, "Escudo activado durante 15 segundos.")
+    }
+
     fun aiTurn(difficulty: String) {
         val baseRisk = when (difficulty.lowercase()) {
             "fácil" -> 0.92f
@@ -218,13 +258,16 @@ class WorldSimulation(
         if (defender != attacker && defender in threatMemory.indices) {
             threatMemory[defender] = (threatMemory[defender] + if (attacker == 0) 1.5f else 0.6f).coerceAtMost(10f)
         }
-        if (force > target.units) {
-            val survivors = force - target.units
+        val shielded = defender == 0 && target.shieldUntilSeconds > elapsedSeconds
+        val effectiveDefense = if (shielded) target.units * 2f else target.units
+        if (force > effectiveDefense) {
+            val survivors = force - effectiveDefense
             target.owner = attacker
             target.units = survivors.coerceAtLeast(1f)
+            target.shieldUntilSeconds = 0f
             return AttackResult(true, "¡Territorio ${target.id + 1} conquistado!")
         }
-        target.units -= force
+        target.units = (target.units - if (shielded) force * 0.5f else force).coerceAtLeast(0f)
         return AttackResult(false, "Ataque rechazado. Quedan ${target.units.toInt()} unidades enemigas.")
     }
 }
