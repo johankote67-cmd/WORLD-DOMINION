@@ -49,47 +49,52 @@ class AITournamentTest {
     }
 
     @Test
-    fun generatesDownloadableDifficultyComparisonReport() {
+    fun generatesDownloadableMapSizeAndDifficultyComparisonReport() {
+        val territoryCounts = listOf(500, 1000)
         val difficulties = listOf("Fácil", "Normal", "Difícil", "Experta")
-        val reports = difficulties.map { difficulty ->
-            val config = AITournamentConfig(
-                territoryCount = 200,
-                factionCount = 20,
-                difficulty = difficulty,
-                turns = 90,
-                rotations = 15,
-                seed = 20261227L
-            )
-            AITournament.run(config)
+        val reports = territoryCounts.flatMap { territoryCount ->
+            difficulties.map { difficulty ->
+                val config = AITournamentConfig(
+                    territoryCount = territoryCount,
+                    factionCount = 20,
+                    difficulty = difficulty,
+                    turns = 90,
+                    rotations = 15,
+                    seed = 20261227L
+                )
+                AITournament.run(config)
+            }
         }
         val outputDirectory = java.io.File("build/reports/ai-tournament")
         check(outputDirectory.mkdirs() || outputDirectory.isDirectory)
         val output = java.io.File(outputDirectory, "ai-tournament-report.csv")
         val csv = buildString {
-            appendLine("section,difficulty,metric,value")
+            appendLine("section,map_size,difficulty,metric,value")
             reports.forEach { report ->
-                appendLine("config,${report.config.difficulty},territories,${report.config.territoryCount}")
-                appendLine("config,${report.config.difficulty},factions,${report.config.factionCount}")
-                appendLine("config,${report.config.difficulty},turns,${report.config.turns}")
-                appendLine("config,${report.config.difficulty},rotations,${report.config.rotations}")
-                appendLine("config,${report.config.difficulty},passive_player_average_territories,${report.passivePlayerAverageTerritories}")
+                val mapSize = report.config.territoryCount
+                appendLine("config,$mapSize,${report.config.difficulty},factions,${report.config.factionCount}")
+                appendLine("config,$mapSize,${report.config.difficulty},turns,${report.config.turns}")
+                appendLine("config,$mapSize,${report.config.difficulty},rotations,${report.config.rotations}")
+                appendLine("config,$mapSize,${report.config.difficulty},passive_player_average_territories,${report.passivePlayerAverageTerritories}")
                 report.profileSummaries.forEach { summary ->
-                    appendLine("profile,${report.config.difficulty},${summary.profile}_samples,${summary.factionSamples}")
-                    appendLine("profile,${report.config.difficulty},${summary.profile}_average_territories,${summary.averageTerritories}")
-                    appendLine("profile,${report.config.difficulty},${summary.profile}_average_units,${summary.averageUnits}")
-                    appendLine("profile,${report.config.difficulty},${summary.profile}_survival_rate,${summary.survivalRate}")
-                    appendLine("profile,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
+                    appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_samples,${summary.factionSamples}")
+                    appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_average_territories,${summary.averageTerritories}")
+                    appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_average_units,${summary.averageUnits}")
+                    appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_survival_rate,${summary.survivalRate}")
+                    appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
                 }
                 report.factionResults.forEach { result ->
-                    appendLine("faction,${report.config.difficulty},rotation_${result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
+                    appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
                 }
             }
         }
         output.writeText(csv, Charsets.UTF_8)
         assertTrue(output.isFile && output.length() > 0)
-        assertEquals(4, reports.size)
+        assertEquals(8, reports.size)
         assertTrue(reports.all { report -> report.factionResults.size == 285 })
         assertTrue(reports.all { report -> report.profileSummaries.all { it.factionSamples == 95 } })
+        assertEquals(setOf(500, 1000), reports.map { it.config.territoryCount }.toSet())
+        assertEquals(difficulties.toSet(), reports.map { it.config.difficulty }.toSet())
     }
 
     @Test
