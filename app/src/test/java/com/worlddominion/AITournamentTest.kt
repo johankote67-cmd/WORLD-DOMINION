@@ -49,6 +49,46 @@ class AITournamentTest {
     }
 
     @Test
+    fun generatesDownloadableBalanceReportForFullFactionCount() {
+        val config = AITournamentConfig(
+            territoryCount = 200,
+            factionCount = 20,
+            difficulty = "Normal",
+            turns = 90,
+            rotations = 15,
+            seed = 20261227L
+        )
+        val report = AITournament.run(config)
+        val outputDirectory = java.io.File("build/reports/ai-tournament")
+        check(outputDirectory.mkdirs() || outputDirectory.isDirectory)
+        val output = java.io.File(outputDirectory, "ai-tournament-report.csv")
+        val csv = buildString {
+            appendLine("section,metric,value")
+            appendLine("config,territories,${config.territoryCount}")
+            appendLine("config,factions,${config.factionCount}")
+            appendLine("config,difficulty,${config.difficulty}")
+            appendLine("config,turns,${config.turns}")
+            appendLine("config,rotations,${config.rotations}")
+            appendLine("config,seed,${config.seed}")
+            appendLine("config,passive_player_average_territories,${report.passivePlayerAverageTerritories}")
+            appendLine()
+            appendLine("profile,samples,average_territories,average_units,survival_rate,first_place_finishes")
+            report.profileSummaries.forEach { summary ->
+                appendLine("${summary.profile},${summary.factionSamples},${summary.averageTerritories},${summary.averageUnits},${summary.survivalRate},${summary.firstPlaceFinishes}")
+            }
+            appendLine()
+            appendLine("rotation,faction_id,profile,territories,units,alive")
+            report.factionResults.forEach { result ->
+                appendLine("${result.rotation},${result.factionId},${result.profile},${result.territories},${result.units},${result.alive}")
+            }
+        }
+        output.writeText(csv, Charsets.UTF_8)
+        assertTrue(output.isFile && output.length() > 0)
+        assertEquals(285, report.factionResults.size)
+        assertEquals(3, report.profileSummaries.size)
+    }
+
+    @Test
     fun tournamentRejectsInvalidConfigurations() {
         assertTrue(runCatching {
             AITournamentConfig(factionCount = 2)
