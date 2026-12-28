@@ -30,6 +30,15 @@ jobs:
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
 
+      - name: Upload AI tournament report
+        if: always() && hashFiles('app/build/reports/ai-tournament/ai-tournament-report.csv') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: WORLD-DOMINION-ai-tournament-report
+          path: app/build/reports/ai-tournament/ai-tournament-report.csv
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Build APK
         run: gradle --no-daemon assembleDebug
 
