@@ -229,9 +229,19 @@ class WorldSimulation(
 
             // Apoyo aéreo independiente del ataque principal, con enfriamiento propio.
             if (factionAirStrikeCooldown[faction] <= 0f) {
-                val airTarget = territories.asSequence()
-                    .filter { it.owner != faction && it.units >= 8f }
-                    .filter { target -> owned.any { source -> target.id in source.neighbors } }
+                // Explora solo los vecinos de la facción; evita recorrer el mapa completo
+                // y volver a buscar owned.any(...) para cada territorio.
+                val adjacentEnemyIds = HashSet<Int>()
+                owned.forEach { source ->
+                    source.neighbors.forEach { neighborId ->
+                        val candidate = territories[neighborId]
+                        if (candidate.owner != faction && candidate.units >= 8f) {
+                            adjacentEnemyIds.add(neighborId)
+                        }
+                    }
+                }
+                val airTarget = adjacentEnemyIds.asSequence()
+                    .map { territories[it] }
                     .minByOrNull { target -> target.units - if (target.owner == 0) 4f else 0f }
                 if (airTarget != null) {
                     airTarget.units = (airTarget.units * 0.80f).coerceAtLeast(1f)
@@ -241,37 +251,49 @@ class WorldSimulation(
 
             // Refuerzos aéreos: solo desde una retaguardia y sin vaciar la defensa.
             if (factionAirTransportCooldown[faction] <= 0f) {
+                // Ordena las posibles retaguardias una sola vez; para cada frente
+                // se toma la primera fuente distinta del destino.
+                val transportSources = owned.mapNotNull { sourceCandidate ->
+                    if (sourceCandidate.units < 30f) return@mapNotNull null
+                    val strongestSourceThreat = sourceCandidate.neighbors
+                        .asSequence()
+                        .map { territories[it] }
+                        .filter { it.owner != faction }
+                        .maxOfOrNull { it.units } ?: 0f
+                    val sourceReserve = maxOf(12f, strongestSourceThreat * 0.55f)
+                    val movable = min(
+                        sourceCandidate.units * 0.20f,
+                        (sourceCandidate.units - sourceReserve).coerceAtLeast(0f)
+                    )
+                    if (movable >= 3f) sourceCandidate to movable else null
+                }.sortedByDescending { it.second }
+
                 var transportSource: Territory? = null
                 var transportTarget: Territory? = null
                 var transportAmount = 0f
                 var transportPriority = Float.NEGATIVE_INFINITY
-                for (sourceCandidate in owned) {
-                    if (sourceCandidate.units < 30f) continue
-                    val sourceHostiles = sourceCandidate.neighbors.map { territories[it] }
-                        .filter { it.owner != faction }
-                    val strongestSourceThreat = sourceHostiles.maxOfOrNull { it.units } ?: 0f
-                    val sourceReserve = maxOf(12f, strongestSourceThreat * 0.55f)
-                    val movable = min(sourceCandidate.units * 0.20f,
-                        (sourceCandidate.units - sourceReserve).coerceAtLeast(0f))
-                    if (movable < 3f) continue
 
-                    for (targetCandidate in owned) {
-                        if (targetCandidate.id == sourceCandidate.id || targetCandidate.units >= 45f) continue
-                        val targetThreats = targetCandidate.neighbors.map { territories[it] }
-                            .filter { it.owner != faction }
-                        if (targetThreats.isEmpty()) continue
-                        val capacity = (70f - targetCandidate.units).coerceAtLeast(0f)
-                        val amount = min(movable, capacity)
-                        if (amount < 3f) continue
-                        val priority = targetThreats.maxOfOrNull { it.units }!! - targetCandidate.units
-                        if (priority > transportPriority) {
-                            transportPriority = priority
-                            transportSource = sourceCandidate
-                            transportTarget = targetCandidate
-                            transportAmount = amount
-                        }
+                for (targetCandidate in owned) {
+                    if (targetCandidate.units >= 45f) continue
+                    val strongestTargetThreat = targetCandidate.neighbors
+                        .asSequence()
+                        .map { territories[it] }
+                        .filter { it.owner != faction }
+                        .maxOfOrNull { it.units } ?: continue
+                    val sourceOption = transportSources.firstOrNull { it.first.id != targetCandidate.id }
+                        ?: continue
+                    val capacity = (70f - targetCandidate.units).coerceAtLeast(0f)
+                    val amount = min(sourceOption.second, capacity)
+                    if (amount < 3f) continue
+                    val priority = strongestTargetThreat - targetCandidate.units
+                    if (priority > transportPriority) {
+                        transportPriority = priority
+                        transportSource = sourceOption.first
+                        transportTarget = targetCandidate
+                        transportAmount = amount
                     }
                 }
+
                 val from = transportSource
                 val to = transportTarget
                 if (from != null && to != null) {
@@ -372,7 +394,13 @@ class WorldSimulation(
             // Si no existe una oportunidad terrestre, la facción evalúa un desembarco.
             // El transporte naval compromete como máximo el 60% de la fuerza disponible.
             if (bestSource == null) {
-                val enemyTerritories = territories.filter { it.owner != faction }
+                // Para cada masa terrestre basta evaluar su objetivo enemigo más débil.
+                // Así evitamos comparar cada origen con cientos de destinos repetidos.
+                val weakestEnemyByLandmass = territories.asSequence()
+                    .filter { it.owner != faction }
+                    .groupBy { it.landmassId }
+                    .mapValues { (_, candidates) -> candidates.minByOrNull { it.units }!! }
+                val enemyTerritories = weakestEnemyByLandmass.values
                 var navalSource: Territory? = null
                 var navalTarget: Territory? = null
                 var navalForce = 0f
