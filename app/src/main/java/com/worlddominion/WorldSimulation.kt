@@ -223,7 +223,6 @@ class WorldSimulation(
             else playerSuccessfulAttacks.toFloat() / playerAttacks.coerceAtLeast(1)
 
         for (faction in 1 until factionCount) {
-            if (factionAttackCooldown[faction] > 0f) continue
             val owned = territories.filter { it.owner == faction }
             if (owned.isEmpty()) continue
 
@@ -302,6 +301,9 @@ class WorldSimulation(
                     factionAirTransportCooldown[faction] = 12f
                 }
             }
+
+            // El enfriamiento de ataque terrestre no bloquea el apoyo aéreo.
+            if (factionAttackCooldown[faction] > 0f) continue
 
             // Personalidades deterministas: cada facción conserva un estilo reconocible.
             val personality = faction % 3 // 0 expansionista, 1 defensiva, 2 oportunista
