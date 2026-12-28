@@ -119,6 +119,7 @@ private data class GameSummary(
 fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = GameConfig(), onBack: () -> Unit = {}) {
     var gameGeneration by remember { mutableIntStateOf(0) }
     val simulation = remember(config, gameGeneration) { WorldSimulation(territoryCount = config.territoryCount, factionCount = config.factionCount) }
+    val territoryCells = remember(simulation) { buildTerritoryCells(simulation) }
     var gameSummary by remember(gameGeneration) { mutableStateOf<GameSummary?>(null) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
@@ -282,43 +283,48 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             val radius = min(size.width, size.height) * 0.46f * mapZoom
             fun screen(point: Offset) = Offset(center.x + point.x * radius, center.y + point.y * radius)
 
-            // Campo de juego estilo arena: nodos circulares por territorio.
-            // Las agrupaciones de color forman las fronteras de cada facción.
-            if (mapZoom > 1.35f) {
-                simulation.territories.forEach { territory ->
-                    territory.neighbors.forEach { neighborId ->
-                        if (neighborId > territory.id) {
-                            val neighbor = simulation.territories[neighborId]
-                            val a = screen(Offset(territory.x, territory.y))
-                            val b = screen(Offset(neighbor.x, neighbor.y))
-                            drawLine(
-                                Color(0xFF9FB4CC).copy(alpha = 0.13f),
-                                a, b, strokeWidth = (0.7f / mapZoom).coerceAtLeast(0.35f)
-                            )
+            // Mapa territorial: polígonos Voronoi continuos, como en la referencia.
+            // Cada región pertenece a una facción; los centros solo alojan sus cifras.
+            territoryCells.forEachIndexed { index, polygon ->
+                if (polygon.size >= 3) {
+                    val territory = simulation.territories[index]
+                    val cellPath = Path().apply {
+                        val first = screen(polygon.first())
+                        moveTo(first.x, first.y)
+                        polygon.drop(1).forEach { vertex ->
+                            val point = screen(vertex)
+                            lineTo(point.x, point.y)
                         }
+                        close()
+                    }
+                    val factionColor = factionColors[territory.owner]
+                    drawPath(cellPath, factionColor.copy(alpha = 0.94f))
+                    drawPath(
+                        cellPath,
+                        Color(0xFF142235),
+                        style = Stroke(width = (1.15f / mapZoom).coerceIn(0.45f, 1.4f))
+                    )
+                    if (selectedTerritory == territory.id) {
+                        drawPath(cellPath, Color.White, style = Stroke(width = (3.2f / mapZoom).coerceIn(1.2f, 3.2f)))
                     }
                 }
             }
 
+            // El contador acompaña al territorio; se oculta a escala global cuando
+            // no cabría legiblemente y aparece al acercar el mapa.
             simulation.territories.forEach { territory ->
                 val point = screen(Offset(territory.x, territory.y))
-                val factionColor = factionColors[territory.owner]
-                val nodeRadius = (2.8f + mapZoom * 0.48f).coerceIn(3.2f, 8.5f)
-                drawCircle(factionColor.copy(alpha = 0.16f), nodeRadius * 2.05f, point)
-                drawCircle(Color(0xFF0B1422), nodeRadius + 1.5f, point)
-                drawCircle(factionColor, nodeRadius, point)
-                drawCircle(Color.White.copy(alpha = 0.82f), nodeRadius, point, style = Stroke(width = 0.8f))
-                if (mapZoom >= 2.7f) {
+                if (mapZoom >= 1.65f || simulation.territories.size <= 200) {
                     drawContext.canvas.nativeCanvas.drawText(
                         territory.units.toInt().toString(),
                         point.x,
-                        point.y + nodeRadius + 10f,
+                        point.y + 4f,
                         android.graphics.Paint().apply {
                             color = android.graphics.Color.WHITE
-                            textSize = (8f + mapZoom).coerceAtMost(15f)
+                            textSize = (7.5f + mapZoom * 1.35f).coerceIn(9f, 17f)
                             textAlign = android.graphics.Paint.Align.CENTER
                             isFakeBoldText = true
-                            setShadowLayer(2f, 0f, 1f, android.graphics.Color.BLACK)
+                            setShadowLayer(2.5f, 0f, 1f, android.graphics.Color.BLACK)
                         }
                     )
                 }
