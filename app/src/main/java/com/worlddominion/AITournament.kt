@@ -4,15 +4,16 @@ package com.worlddominion
  * Herramienta determinista de balance. No forma parte del bucle de juego ni de la UI.
  *
  * La facción 0 se reserva como rival pasivo (representa al jugador); las facciones
- * 1..N-1 ejecutan la IA real. Las rotaciones cambian qué perfil ocupa cada zona
- * inicial para reducir el sesgo de posición sin introducir aleatoriedad no controlada.
+ * 1..N-1 ejecutan la IA real. Las semillas cambian de forma reproducible qué perfil
+ * ocupa cada zona inicial para reducir el sesgo de posición.
  */
 data class AITournamentConfig(
     val territoryCount: Int = 200,
     val factionCount: Int = 20,
     val difficulty: String = "Normal",
     val turns: Int = 90,
-    val rotations: Int = 3
+    val rotations: Int = 3,
+    val seed: Long = 20261227L
 ) {
     init {
         require(factionCount in 3..20) { "El torneo necesita entre 3 y 20 facciones." }
@@ -67,10 +68,12 @@ object AITournament {
             val simulation = WorldSimulation(config.territoryCount, config.factionCount)
             val aiCount = config.factionCount - 1
 
-            // Mantiene la facción 0 pasiva y rota solo la asignación de perfiles IA.
+            // Mantiene la facción 0 pasiva y usa una permutación reproducible
+            // de las etiquetas IA para variar qué perfil ocupa cada zona inicial.
+            val factionPermutation = (1..aiCount).shuffled(java.util.Random(config.seed + rotation))
             simulation.territories.forEach { territory ->
                 if (territory.owner != 0) {
-                    territory.owner = 1 + ((territory.owner - 1 + rotation) % aiCount)
+                    territory.owner = factionPermutation[territory.owner - 1]
                 }
             }
 
