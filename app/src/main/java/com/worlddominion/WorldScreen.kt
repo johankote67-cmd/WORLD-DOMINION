@@ -61,6 +61,8 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
     var hasStarted by remember { mutableStateOf(false) }
+    var pauseDialog by remember { mutableStateOf(false) }
+    var exitConfirmation by remember { mutableStateOf(false) }
     var selectedTerritory by remember { mutableStateOf<Int?>(null) }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
@@ -107,7 +109,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     Column(Modifier.fillMaxSize().background(Color(0xFF101827)).padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("WORLD DOMINION", color = Color.White, fontSize = 18.sp)
-            Button(onClick = { running = false; onBack() }, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) { Text("VOLVER", fontSize = 11.sp) }
+            Button(onClick = { running = false; pauseDialog = true }, enabled = hasStarted && gameSummary == null, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp)) { Text("Ⅱ  PAUSA", fontSize = 11.sp) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(config.mode, color = Color(0xFFFFC247), fontSize = 11.sp)
@@ -233,6 +235,42 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
         }
     }
 
+    if (pauseDialog && gameSummary == null) {
+        AlertDialog(
+            onDismissRequest = { },
+            title = { Text("PARTIDA EN PAUSA", color = Color(0xFFFFD27A)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("La simulación y los tiempos de recarga están detenidos.", color = Color.White)
+                    Text("Tiempo jugado: \${elapsed.toInt() / 60} min \${elapsed.toInt() % 60} s", color = Color.LightGray)
+                }
+            },
+            confirmButton = { TextButton(onClick = { pauseDialog = false; running = true }) { Text("CONTINUAR") } },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        pauseDialog = false; running = false; hasStarted = false
+                        elapsed = 0f; aiClock = 0f; selectedTerritory = null
+                        boatMode = false; boatSource = null; abilityMode = ""; abilitySource = null
+                        lastAirUse = -150f; lastBombUse = -210f; lastShieldUse = -180f; lastBoatUse = -120f
+                        status = "Nueva partida. Selecciona uno de tus territorios."
+                        gameGeneration++
+                    }) { Text("REINICIAR") }
+                    TextButton(onClick = { exitConfirmation = true }) { Text("SALIR") }
+                }
+            }
+        )
+    }
+
+    if (exitConfirmation && pauseDialog) {
+        AlertDialog(
+            onDismissRequest = { exitConfirmation = false },
+            title = { Text("¿Salir de la partida?") },
+            text = { Text("Perderás el progreso de esta partida. Esta acción no se puede deshacer.") },
+            confirmButton = { TextButton(onClick = { exitConfirmation = false; pauseDialog = false; running = false; onBack() }) { Text("SÍ, SALIR") } },
+            dismissButton = { TextButton(onClick = { exitConfirmation = false }) { Text("CANCELAR") } }
+        )
+    }
     gameSummary?.let { summary ->
         AlertDialog(
             onDismissRequest = { },
@@ -255,6 +293,8 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             confirmButton = {
                 TextButton(onClick = {
                     gameSummary = null
+                    pauseDialog = false
+                    exitConfirmation = false
                     running = false
                     hasStarted = false
                     elapsed = 0f
