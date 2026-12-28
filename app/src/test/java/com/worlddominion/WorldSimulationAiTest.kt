@@ -39,6 +39,30 @@ class WorldSimulationAiTest {
     }
 
     @Test
+    fun aiAirSupportRemainsAvailableDuringGroundAttackCooldown() {
+        val (simulation, source, firstTarget) = createDuel(sourceUnits = 50f, targetUnits = 5f)
+
+        // Primer turno: conquista terrestre, pero no consume el enfriamiento aéreo
+        // porque el objetivo inicial está por debajo del umbral de apoyo aéreo.
+        simulation.aiTurn("Experta")
+        assertEquals(1, firstTarget.owner)
+
+        val secondTarget = simulation.territories[2].apply {
+            owner = 0
+            units = 40f
+            neighbors.clear()
+        }
+        source.neighbors += secondTarget.id
+        secondTarget.neighbors += source.id
+
+        // El ataque terrestre sigue en enfriamiento; el apoyo aéreo debe funcionar.
+        simulation.aiTurn("Experta")
+
+        assertEquals(0, secondTarget.owner)
+        assertEquals(32f, secondTarget.units, 0.001f)
+    }
+
+    @Test
     fun aiKeepsItsReserveWhenAvailableForceIsInsufficient() {
         val (simulation, source, target) = createDuel(sourceUnits = 30f, targetUnits = 40f)
 
