@@ -272,8 +272,8 @@ class WorldSimulation(
                 val remaining = enemyTerritoryCounts[targetOwner]
                 // La IA empieza a concentrarse antes de que un rival llegue a 10 territorios:
                 // cuanto mayor sea la diferencia frente al enemigo más fuerte, mayor la prioridad.
-                val attritionBonus = ((strongestEnemyTerritoryCount - remaining).coerceAtLeast(0) * 0.55f)
-                    .coerceAtMost(8.0f)
+                val attritionBonus = ((strongestEnemyTerritoryCount - remaining).coerceAtLeast(0) * 0.28f)
+                    .coerceAtMost(4.0f)
                 val finishBonus = when (remaining) {
                     1 -> 5.00f
                     in 2..3 -> 3.50f
