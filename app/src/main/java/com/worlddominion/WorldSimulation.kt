@@ -28,6 +28,8 @@ data class Territory(
 
 data class AttackResult(val success: Boolean, val message: String)
 
+data class FactionCombatStats(val attacks: Int, val conquests: Int, val eliminations: Int)
+
 class WorldSimulation(
     territoryCount: Int = 100,
     val factionCount: Int = 6,
@@ -43,6 +45,9 @@ class WorldSimulation(
     private val factionAttackCooldown = FloatArray(factionCount)
     private val factionAirStrikeCooldown = FloatArray(factionCount)
     private val factionAirTransportCooldown = FloatArray(factionCount)
+    private val factionCombatAttempts = IntArray(factionCount)
+    private val factionConquests = IntArray(factionCount)
+    private val factionEliminations = IntArray(factionCount)
     private var playerAttacks = 0
     private var playerSuccessfulAttacks = 0
 
@@ -496,6 +501,11 @@ class WorldSimulation(
         }
     }
 
+    fun factionCombatStats(factionId: Int): FactionCombatStats {
+        require(factionId in 0 until factionCount)
+        return FactionCombatStats(factionCombatAttempts[factionId], factionConquests[factionId], factionEliminations[factionId])
+    }
+
     private fun personalityReserveFactor(personality: Int): Float = when (personality) {
         0 -> 0.26f
         1 -> 0.60f
@@ -504,6 +514,7 @@ class WorldSimulation(
 
     private fun resolveBattle(target: Territory, attacker: Int, force: Float): AttackResult {
         val defender = target.owner
+        if (attacker in factionCombatAttempts.indices && defender != attacker) factionCombatAttempts[attacker]++
         if (defender != attacker && defender in threatMemory.indices) {
             threatMemory[defender] = (threatMemory[defender] + if (attacker == 0) 1.5f else 0.6f).coerceAtMost(10f)
         }
@@ -511,6 +522,10 @@ class WorldSimulation(
         val effectiveDefense = if (shielded) target.units * 1.6f else target.units
         if (force > effectiveDefense) {
             val survivors = force - effectiveDefense
+            if (attacker in factionConquests.indices && defender != attacker) factionConquests[attacker]++
+            if (attacker in factionEliminations.indices && defender != attacker && territories.count { it.owner == defender } == 1) {
+                factionEliminations[attacker]++
+            }
             target.owner = attacker
             target.units = survivors.coerceAtLeast(1f)
             target.shieldUntilSeconds = 0f
