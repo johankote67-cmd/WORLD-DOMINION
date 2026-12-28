@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -17,11 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.min
+import kotlin.math.sqrt
 
 @Composable
 private fun AbilitySlot(icon: String, timer: String, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
@@ -42,6 +46,54 @@ private val FactionPalette = listOf(
     Color(0xFF00A86B), Color(0xFF00BFFF), Color(0xFFB22222), Color(0xFFB7D43A),
     Color(0xFFFFDAB9), Color(0xFF7FFFD4), Color(0xFF6F42C1), Color(0xFFFFD700)
 )
+
+private data class MapAttackArrow(val sourceId: Int, val targetId: Int, val createdAt: Float)
+
+private fun buildTerritoryCells(simulation: WorldSimulation): List<List<Offset>> {
+    // Voronoi: cada territorio ocupa una región continua hasta la frontera
+    // media con el territorio vecino más cercano de su misma masa terrestre.
+    return simulation.territories.map { territory ->
+        val land = simulation.landmasses[territory.landmassId]
+        var polygon = (0 until 40).map { index ->
+            val angle = index * (2.0 * Math.PI / 40.0)
+            Offset(
+                land.centerX + kotlin.math.cos(angle).toFloat() * land.radiusX * 1.04f,
+                land.centerY + kotlin.math.sin(angle).toFloat() * land.radiusY * 1.04f
+            )
+        }
+        val competitors = simulation.territories.filter {
+            it.landmassId == territory.landmassId && it.id != territory.id
+        }
+        competitors.forEach { other ->
+            if (polygon.isEmpty()) return@forEach
+            val nx = other.x - territory.x
+            val ny = other.y - territory.y
+            val limit = (other.x * other.x + other.y * other.y -
+                territory.x * territory.x - territory.y * territory.y) * 0.5f
+            val clipped = ArrayList<Offset>(polygon.size + 2)
+            var previous = polygon.last()
+            var previousInside = previous.x * nx + previous.y * ny <= limit + 0.000001f
+            polygon.forEach { current ->
+                val currentInside = current.x * nx + current.y * ny <= limit + 0.000001f
+                if (currentInside != previousInside) {
+                    val dx = current.x - previous.x
+                    val dy = current.y - previous.y
+                    val denominator = dx * nx + dy * ny
+                    if (kotlin.math.abs(denominator) > 0.000001f) {
+                        val t = ((limit - previous.x * nx - previous.y * ny) / denominator)
+                            .coerceIn(0f, 1f)
+                        clipped += Offset(previous.x + dx * t, previous.y + dy * t)
+                    }
+                }
+                if (currentInside) clipped += current
+                previous = current
+                previousInside = currentInside
+            }
+            polygon = clipped
+        }
+        polygon
+    }
+}
 
 private data class GameSummary(
     val victory: Boolean,
@@ -64,6 +116,10 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var pauseDialog by remember { mutableStateOf(false) }
     var exitConfirmation by remember { mutableStateOf(false) }
     var selectedTerritory by remember { mutableStateOf<Int?>(null) }
+    var mapZoom by remember { mutableFloatStateOf(1f) }
+    var mapPan by remember { mutableStateOf(Offset.Zero) }
+    val attackArrows = remember { mutableStateListOf<MapAttackArrow>() }
+    val territoryCells = remember(simulation) { buildTerritoryCells(simulation) }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
     var abilityMode by remember { mutableStateOf("") }
@@ -117,75 +173,138 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
         }
         Text("IA ${config.difficulty} · Facciones: $aliveFactions · Tus territorios: $playerTerritories · %.0f s".format(elapsed), color = Color.LightGray, fontSize = 10.sp)
 
-        Canvas(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235), RoundedCornerShape(9.dp))
-            .pointerInput(running, selectedTerritory, boatMode, boatSource, elapsed) {
-                detectTapGestures { tap ->
-                    val center = Offset(size.width / 2f, size.height / 2f)
-                    val radius = min(size.width, size.height) * 0.46f
-                    val tapped = simulation.territories.minByOrNull { t ->
-                        val x = center.x + t.x * radius; val y = center.y + t.y * radius
-                        (tap.x - x) * (tap.x - x) + (tap.y - y) * (tap.y - y)
-                    } ?: return@detectTapGestures
-                    val px = center.x + tapped.x * radius; val py = center.y + tapped.y * radius
-                    val hitRadius = (size.width * (if (config.territoryCount <= 200) 0.026f else if (config.territoryCount <= 500) 0.016f else 0.010f)).coerceAtLeast(5f)
-                    val distance = (tap.x - px) * (tap.x - px) + (tap.y - py) * (tap.y - py)
-                    if (distance > hitRadius * hitRadius) return@detectTapGestures
-                    if (boatMode) {
-                        if (boatSource == null) {
-                            if (tapped.owner == 0) { boatSource = tapped.id; status = "Salida: territorio ${tapped.id + 1}. Marca el territorio al otro lado del agua." }
-                            else status = "El barco debe salir de un territorio tuyo."
-                        } else {
-                            val result = simulation.navalAttack(boatSource!!, tapped.id)
-                            status = result.message
-                            if (result.success) lastBoatUse = elapsed
-                            boatMode = false; boatSource = null
-                        }
-                    } else if (abilityMode.isNotEmpty()) {
-                        val result = when (abilityMode) {
-                            "airStrike" -> simulation.airStrike(tapped.id)
-                            "airTransport" -> {
-                                if (abilitySource == null) {
-                                    if (tapped.owner == 0) { abilitySource = tapped.id; status = "Origen aéreo seleccionado. Elige otro territorio tuyo."; null }
-                                    else { status = "El transporte debe salir de un territorio tuyo."; null }
-                                } else simulation.airTransport(abilitySource!!, tapped.id)
-                            }
-                            "bomb" -> simulation.bombard(tapped.id)
-                            "shield" -> simulation.activateShield(tapped.id)
-                            else -> null
-                        }
-                        if (result != null) {
-                            status = result.message
-                            if (result.success) when (abilityMode) {
-                                "airStrike", "airTransport" -> lastAirUse = elapsed
-                                "bomb" -> lastBombUse = elapsed
-                                "shield" -> lastShieldUse = elapsed
-                            }
-                            abilityMode = ""; abilitySource = null
-                        }
-                    } else if (selectedTerritory == null) {
-                        if (tapped.owner == 0) { selectedTerritory = tapped.id; status = "Territorio ${tapped.id + 1} seleccionado. Elige un vecino enemigo." }
-                        else status = "Primero selecciona un territorio tuyo."
-                    } else {
-                        val source = selectedTerritory!!
-                        if (tapped.id == source) { selectedTerritory = null; status = "Selección cancelada." }
-                        else { status = simulation.attack(source, tapped.id).message; selectedTerritory = null }
+        Canvas(
+            Modifier.weight(1f).fillMaxWidth()
+                .background(Color(0xFF172235), RoundedCornerShape(9.dp))
+                .pointerInput(mapZoom) {
+                    detectTransformGestures { _, pan, zoomChange, _ ->
+                        mapZoom = (mapZoom * zoomChange).coerceIn(1f, 8f)
+                        mapPan = Offset(
+                            (mapPan.x + pan.x).coerceIn(-size.width * 3f, size.width * 3f),
+                            (mapPan.y + pan.y).coerceIn(-size.height * 3f, size.height * 3f)
+                        )
                     }
                 }
-            }
+                .pointerInput(running, selectedTerritory, boatMode, boatSource, abilityMode, abilitySource, mapZoom, mapPan) {
+                    detectTapGestures { tap ->
+                        val center = Offset(size.width / 2f, size.height / 2f)
+                        val radius = min(size.width, size.height) * 0.46f * mapZoom
+                        val worldX = (tap.x - center.x - mapPan.x) / radius
+                        val worldY = (tap.y - center.y - mapPan.y) / radius
+                        // En una teselación Voronoi el territorio tocado es el centro más cercano.
+                        val tapped = simulation.territories.minByOrNull { t ->
+                            val dx = worldX - t.x
+                            val dy = worldY - t.y
+                            dx * dx + dy * dy
+                        } ?: return@detectTapGestures
+                        if (boatMode) {
+                            if (boatSource == null) {
+                                if (tapped.owner == 0) { boatSource = tapped.id; status = "Salida: territorio ${tapped.id + 1}. Marca el territorio al otro lado del agua." }
+                                else status = "El barco debe salir de un territorio tuyo."
+                            } else {
+                                val result = simulation.navalAttack(boatSource!!, tapped.id)
+                                status = result.message
+                                if (result.success) lastBoatUse = elapsed
+                                boatMode = false; boatSource = null
+                            }
+                        } else if (abilityMode.isNotEmpty()) {
+                            val result = when (abilityMode) {
+                                "airStrike" -> simulation.airStrike(tapped.id)
+                                "airTransport" -> {
+                                    if (abilitySource == null) {
+                                        if (tapped.owner == 0) { abilitySource = tapped.id; status = "Origen aéreo seleccionado. Elige otro territorio tuyo."; null }
+                                        else { status = "El transporte debe salir de un territorio tuyo."; null }
+                                    } else simulation.airTransport(abilitySource!!, tapped.id)
+                                }
+                                "bomb" -> simulation.bombard(tapped.id)
+                                "shield" -> simulation.activateShield(tapped.id)
+                                else -> null
+                            }
+                            if (result != null) {
+                                status = result.message
+                                if (result.success) when (abilityMode) {
+                                    "airStrike", "airTransport" -> lastAirUse = elapsed
+                                    "bomb" -> lastBombUse = elapsed
+                                    "shield" -> lastShieldUse = elapsed
+                                }
+                                abilityMode = ""; abilitySource = null
+                            }
+                        } else if (selectedTerritory == null) {
+                            if (tapped.owner == 0) { selectedTerritory = tapped.id; status = "Territorio ${tapped.id + 1} seleccionado. Elige una región enemiga." }
+                            else status = "Primero selecciona un territorio tuyo."
+                        } else {
+                            val source = selectedTerritory!!
+                            if (tapped.id == source) { selectedTerritory = null; status = "Selección cancelada." }
+                            else {
+                                attackArrows.add(MapAttackArrow(source, tapped.id, elapsed))
+                                while (attackArrows.size > 8) attackArrows.removeAt(0)
+                                status = simulation.attack(source, tapped.id).message
+                                selectedTerritory = null
+                            }
+                        }
+                    }
+                }
         ) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val radius = min(size.width, size.height) * 0.46f
-            val points = simulation.territories.map { Offset(center.x + it.x * radius, center.y + it.y * radius) }
+            val center = Offset(size.width / 2f + mapPan.x, size.height / 2f + mapPan.y)
+            val radius = min(size.width, size.height) * 0.46f * mapZoom
+            fun screen(point: Offset) = Offset(center.x + point.x * radius, center.y + point.y * radius)
+
+            // Silueta de las siete masas terrestres.
             simulation.landmasses.forEach { land ->
-                val c = Offset(center.x + land.centerX * radius, center.y + land.centerY * radius)
-                val s = Size(land.radiusX * radius * 2.05f, land.radiusY * radius * 2.05f)
-                drawOval(Color(0xFF47765B).copy(alpha = 0.34f), Offset(c.x - s.width / 2f, c.y - s.height / 2f), s)
-                drawOval(Color(0xFF83A987).copy(alpha = 0.48f), Offset(c.x - s.width / 2f, c.y - s.height / 2f), s, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.2f))
+                val c = screen(Offset(land.centerX, land.centerY))
+                val w = land.radiusX * radius * 2.08f
+                val h = land.radiusY * radius * 2.08f
+                drawOval(Color(0xFF315C4B).copy(alpha = 0.58f), Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h))
+                drawOval(Color(0xFF7EA58B).copy(alpha = 0.72f), Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h), style = Stroke(width = 1.5f))
             }
-            simulation.territories.forEach { t -> t.neighbors.forEach { n -> if (n > t.id) drawLine(Color(0xFF536174).copy(alpha = 0.55f), points[t.id], points[n], strokeWidth = 1f) } }
-            simulation.territories.forEach { t ->
-                if (selectedTerritory == t.id || boatSource == t.id) drawCircle(Color.White, 9f, points[t.id])
-                drawCircle(factionColors[t.owner], if (config.territoryCount <= 200) 5f else if (config.territoryCount <= 500) 3.5f else 2.4f, points[t.id])
+
+            // Regiones rellenas por facción; el trazo oscuro separa cada territorio.
+            territoryCells.forEachIndexed { index, cell ->
+                if (cell.size >= 3) {
+                    val path = Path().apply {
+                        moveTo(screen(cell.first()).x, screen(cell.first()).y)
+                        cell.drop(1).forEach { point ->
+                            val p = screen(point)
+                            lineTo(p.x, p.y)
+                        }
+                        close()
+                    }
+                    val owner = simulation.territories[index].owner
+                    drawPath(path, factionColors[owner].copy(alpha = 0.92f))
+                    drawPath(path, Color(0xFF14202C).copy(alpha = 0.92f), style = Stroke(width = (1.1f / mapZoom).coerceAtLeast(0.45f)))
+                }
+            }
+
+            // Flechas persistentes de las últimas órdenes de ataque.
+            attackArrows.removeAll { elapsed - it.createdAt > 5f }
+            attackArrows.forEach { arrow ->
+                val from = simulation.territories[arrow.sourceId]
+                val to = simulation.territories[arrow.targetId]
+                val startPoint = screen(Offset(from.x, from.y))
+                val endPoint = screen(Offset(to.x, to.y))
+                val dx = endPoint.x - startPoint.x
+                val dy = endPoint.y - startPoint.y
+                val length = sqrt(dx * dx + dy * dy).coerceAtLeast(1f)
+                val ux = dx / length
+                val uy = dy / length
+                val tip = Offset(endPoint.x - ux * 8f, endPoint.y - uy * 8f)
+                drawLine(Color.White, startPoint, tip, strokeWidth = 3f, alpha = 0.95f)
+                val head = Path().apply {
+                    moveTo(endPoint.x, endPoint.y)
+                    lineTo(endPoint.x - ux * 13f - uy * 6f, endPoint.y - uy * 13f + ux * 6f)
+                    lineTo(endPoint.x - ux * 13f + uy * 6f, endPoint.y - uy * 13f - ux * 6f)
+                    close()
+                }
+                drawPath(head, Color.White)
+            }
+
+            selectedTerritory?.let { id ->
+                val t = simulation.territories[id]
+                drawCircle(Color.White, 7f, screen(Offset(t.x, t.y)), style = Stroke(width = 2.5f))
+            }
+            boatSource?.let { id ->
+                val t = simulation.territories[id]
+                drawCircle(Color(0xFF55D6FF), 9f, screen(Offset(t.x, t.y)), style = Stroke(width = 3f))
             }
         }
 
