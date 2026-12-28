@@ -217,7 +217,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             }
             Column(Modifier.weight(1f)) {
                 Text("HABILIDADES", color = Color.White, fontSize = 10.sp)
-                Text(when { boatMode -> "BARCO · desembarco"; abilityMode == "airTransport" -> "AVIÓN · transporte"; abilityMode == "airStrike" -> "AVIÓN · ataque"; abilityMode == "bomb" -> "BOMBA · 45%"; abilityMode == "shield" -> "ESCUDO · 15 s"; else -> "4 habilidades activas" }, color = Color.LightGray, fontSize = 9.sp)
+                Text(when { boatMode -> "BARCO · desembarco"; abilityMode == "airTransport" -> "AVIÓN · transporte"; abilityMode == "airStrike" -> "AVIÓN · ataque"; abilityMode == "bomb" -> "BOMBA · 45%"; abilityMode == "shield" -> "ESCUDO · 12 s"; else -> "4 habilidades activas" }, color = Color.LightGray, fontSize = 9.sp)
             }
         }
         Button(
