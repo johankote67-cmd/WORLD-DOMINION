@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -120,6 +121,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var mapPan by remember { mutableStateOf(Offset.Zero) }
     val attackArrows = remember { mutableStateListOf<MapAttackArrow>() }
     val territoryCells = remember(simulation) { buildTerritoryCells(simulation) }
+    LaunchedEffect(elapsed) { attackArrows.removeAll { elapsed - it.createdAt > 5f } }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
     var abilityMode by remember { mutableStateOf("") }
@@ -176,6 +178,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
         Canvas(
             Modifier.weight(1f).fillMaxWidth()
                 .background(Color(0xFF172235), RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(9.dp))
                 .pointerInput(mapZoom) {
                     detectTransformGestures { _, pan, zoomChange, _ ->
                         mapZoom = (mapZoom * zoomChange).coerceIn(1f, 8f)
@@ -276,7 +279,6 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             }
 
             // Flechas persistentes de las últimas órdenes de ataque.
-            attackArrows.removeAll { elapsed - it.createdAt > 5f }
             attackArrows.forEach { arrow ->
                 val from = simulation.territories[arrow.sourceId]
                 val to = simulation.territories[arrow.targetId]
