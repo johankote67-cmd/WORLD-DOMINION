@@ -259,10 +259,10 @@ class WorldSimulation(
                     // Prioriza conquistas viables, fronteras disputadas y, moderadamente, al jugador.
                     val score = ratio * 2.0f +
                         (1f / (defense + 4f)) * 7f +
-                        if (targetIsPlayer) 0.65f * localThreat else 0f +
-                        if (targetIsContested) 0.35f else 0f +
-                        if (targetHasWeakBorder) 0.20f else 0f -
-                        if (playerAdjacent) 0.12f else 0f
+                        (if (targetIsPlayer) 0.65f * localThreat else 0f) +
+                        (if (targetIsContested) 0.35f else 0f) +
+                        (if (targetHasWeakBorder) 0.20f else 0f) -
+                        (if (playerAdjacent) 0.12f else 0f)
 
                     if (ratio >= attackThreshold && captureMargin > 0f && score > bestScore) {
                         bestScore = score
