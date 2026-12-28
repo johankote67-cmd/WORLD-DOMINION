@@ -210,7 +210,7 @@ class WorldSimulation(
         return AttackResult(true, "Escudo activado durante 12 segundos.")
     }
 
-    fun aiTurn(difficulty: String) {
+    fun aiTurn(difficulty: String, personalityOffset: Int = 0) {
         val level = difficulty.lowercase()
         val baseThreshold = when (level) {
             "fácil" -> 1.18f
@@ -311,7 +311,7 @@ class WorldSimulation(
             if (factionAttackCooldown[faction] > 0f) continue
 
             // Personalidades deterministas: cada facción conserva un estilo reconocible.
-            val personality = faction % 3 // 0 expansionista, 1 defensiva, 2 oportunista
+            val personality = Math.floorMod(faction + personalityOffset, 3) // 0 expansionista, 1 defensiva, 2 oportunista
             val personalityThreshold = when (personality) {
                 0 -> -0.08f
                 1 -> 0.12f
