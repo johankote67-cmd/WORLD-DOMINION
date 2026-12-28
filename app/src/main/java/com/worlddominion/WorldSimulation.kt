@@ -311,6 +311,64 @@ class WorldSimulation(
                 }
             }
 
+            // Si no existe una oportunidad terrestre, la facción evalúa un desembarco.
+            // El transporte naval compromete como máximo el 60% de la fuerza disponible.
+            if (bestSource == null) {
+                val enemyTerritories = territories.filter { it.owner != faction }
+                var navalSource: Territory? = null
+                var navalTarget: Territory? = null
+                var navalForce = 0f
+                var navalScore = Float.NEGATIVE_INFINITY
+
+                for (sourceCandidate in owned) {
+                    if (sourceCandidate.units < 16f) continue
+                    val hostileNeighbors = sourceCandidate.neighbors
+                        .map { territories[it] }
+                        .filter { it.owner != faction }
+                    val strongestNeighbor = hostileNeighbors.maxOfOrNull { it.units } ?: 0f
+                    val playerAdjacent = hostileNeighbors.any { it.owner == 0 }
+                    val reserveBase = if (playerAdjacent) {
+                        maxOf(9f, strongestNeighbor * 0.62f)
+                    } else {
+                        maxOf(6f, strongestNeighbor * 0.38f)
+                    }
+                    val reserve = reserveBase +
+                        sourceCandidate.units * personalityReserveFactor(personality) * 0.10f +
+                        threatMemory[faction] * 0.45f
+                    val available = (sourceCandidate.units - reserve).coerceAtLeast(0f)
+                    val force = min(sourceCandidate.units * 0.60f, available)
+                    if (force < 5f) continue
+
+                    for (targetCandidate in enemyTerritories) {
+                        if (targetCandidate.landmassId == sourceCandidate.landmassId) continue
+                        val defense = targetCandidate.units.coerceAtLeast(1f)
+                        val ratio = force / defense
+                        if (ratio < attackThreshold || force <= defense) continue
+                        val targetIsPlayer = targetCandidate.owner == 0
+                        val score = ratio * 1.7f +
+                            (1f / (defense + 4f)) * 7f +
+                            (if (targetIsPlayer) 0.45f + playerSuccessRate * 0.12f else 0f) -
+                            caution - 0.20f // El cruce marítimo implica un riesgo adicional.
+                        if (score > navalScore) {
+                            navalScore = score
+                            navalSource = sourceCandidate
+                            navalTarget = targetCandidate
+                            navalForce = force
+                        }
+                    }
+                }
+
+                val embarkationSource = navalSource
+                val landingTarget = navalTarget
+                if (embarkationSource != null && landingTarget != null) {
+                    embarkationSource.units -= navalForce
+                    resolveBattle(landingTarget, faction, navalForce)
+                    factionAttackCooldown[faction] = cooldown
+                    threatMemory[faction] = (threatMemory[faction] * 0.72f).coerceAtLeast(0f)
+                    continue
+                }
+            }
+
             val source = bestSource ?: continue
             val target = bestTarget ?: continue
             source.units -= bestForce
@@ -318,6 +376,12 @@ class WorldSimulation(
             factionAttackCooldown[faction] = cooldown
             threatMemory[faction] = (threatMemory[faction] * 0.72f).coerceAtLeast(0f)
         }
+    }
+
+    private fun personalityReserveFactor(personality: Int): Float = when (personality) {
+        0 -> 0.30f
+        1 -> 0.72f
+        else -> 0.48f
     }
 
     private fun resolveBattle(target: Territory, attacker: Int, force: Float): AttackResult {
