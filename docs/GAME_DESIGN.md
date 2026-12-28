@@ -87,3 +87,6 @@ Jugador e IA utilizan la misma resolución de combate. Las habilidades aéreas d
 ## Escalado
 
 Los tamaños seleccionables son 200, 500 y 1,000 territorios. La meta de 20,000 no está validada. El siguiente trabajo técnico debe medir generación, turnos de IA, renderizado, memoria y fluidez en hardware Android real.
+## Evaluación de balance de IA
+
+`AITournament` es una herramienta de desarrollo independiente de la partida. Permite ejecutar rotaciones deterministas y comparar los tres perfiles mediante territorios y unidades promedio, tasa de supervivencia y primeros puestos. La facción 0 permanece pasiva; el ensayo actual no debe interpretarse como IA contra IA ni como prueba estadística basada en semillas aleatorias. Las pruebas automatizadas verifican repetibilidad y validez de los resultados, no demuestran por sí solas que los perfiles estén perfectamente equilibrados.
