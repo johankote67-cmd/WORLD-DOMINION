@@ -61,4 +61,28 @@ class WorldSimulationAiTest {
         assertEquals(1, ownerAfterFirstTurn)
         assertEquals(unitsAfterFirstTurn, source.units, 0.001f)
     }
+    @Test
+    fun aiCanLaunchNavalInvasionAcrossLandmasses() {
+        val simulation = WorldSimulation(territoryCount = 21, factionCount = 3)
+        simulation.territories.forEach {
+            it.owner = 0
+            it.units = 20f
+            it.neighbors.clear()
+        }
+
+        val source = simulation.territories.first().apply {
+            owner = 1
+            units = 50f
+        }
+        val target = simulation.territories.first { it.landmassId != source.landmassId }.apply {
+            owner = 0
+            units = 5f
+        }
+
+        simulation.aiTurn("Experta")
+
+        assertEquals(1, target.owner)
+        assertTrue(source.units < 50f)
+    }
+
 }
