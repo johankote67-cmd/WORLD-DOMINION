@@ -33,6 +33,8 @@ La IA usa evaluación heurística de objetivos, reservas, perfiles deterministas
 - Transporte aéreo del jugador: hasta 35% de tropas propias, con límite de 100 en destino.
 - Escudo: 12 segundos, defensa efectiva x1.6 y reducción de 35% en pérdidas defensivas.
 
+Recargas de interfaz: barco 120 s; avión 150 s compartidos entre ataque y transporte; bomba 210 s; escudo 180 s. Se detienen al pausar la partida.
+
 ## Pruebas automatizadas
 
 Las pruebas unitarias cubren reglas de combate, comportamiento de IA, invasiones navales, apoyo aéreo, transporte, escudo y configuraciones de mapas de 200, 500 y 1,000 territorios con 20 facciones.
