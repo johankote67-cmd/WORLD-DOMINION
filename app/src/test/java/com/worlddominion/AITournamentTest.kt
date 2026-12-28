@@ -126,6 +126,25 @@ class AITournamentTest {
         assertTrue(report.profileSummaries.all { it.factionSamples == 95 })
     }
 
+
+    @Test
+    fun tournamentProfileLabelsMatchExecutedFactionPersonalities() {
+        val report = AITournament.run(
+            AITournamentConfig(
+                territoryCount = 60,
+                factionCount = 7,
+                difficulty = "Normal",
+                turns = 2,
+                rotations = 3,
+                seed = 77L
+            )
+        )
+        val expected = mapOf(0 to "Expansionista", 1 to "Defensiva", 2 to "Oportunista")
+        report.factionResults.forEach { result ->
+            assertEquals(expected[(result.factionId + result.rotation) % 3], result.profile)
+        }
+    }
+
     @Test
     fun tournamentRejectsInvalidConfigurations() {
         assertTrue(runCatching {
