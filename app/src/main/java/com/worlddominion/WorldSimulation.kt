@@ -267,10 +267,10 @@ class WorldSimulation(
             fun eliminationPressure(targetOwner: Int): Float {
                 if (targetOwner == 0) return 0f // No altera la prioridad especial contra el jugador.
                 return when (enemyTerritoryCounts[targetOwner]) {
-                    1 -> 0.85f
-                    in 2..3 -> 0.55f
-                    in 4..6 -> 0.30f
-                    in 7..10 -> 0.12f
+                    1 -> 1.80f
+                    in 2..3 -> 1.15f
+                    in 4..6 -> 0.60f
+                    in 7..10 -> 0.20f
                     else -> 0f
                 }
             }
@@ -448,13 +448,14 @@ class WorldSimulation(
             // Si no existe una oportunidad terrestre, la facción evalúa un desembarco.
             // El transporte naval compromete como máximo el 60% de la fuerza disponible.
             if (bestSource == null) {
-                // Para cada masa terrestre basta evaluar su objetivo enemigo más débil.
-                // Así evitamos comparar cada origen con cientos de destinos repetidos.
-                val weakestEnemyByLandmass = territories.asSequence()
+                // Evalúa el territorio más débil de cada facción enemiga, no solo
+                // uno por masa terrestre. Así ninguna facción queda fuera de los
+                // objetivos navales por compartir continente con un rival más débil.
+                val weakestEnemyByFaction = territories.asSequence()
                     .filter { it.owner != faction }
-                    .groupBy { it.landmassId }
+                    .groupBy { it.owner }
                     .mapValues { (_, candidates) -> candidates.minByOrNull { it.units }!! }
-                val enemyTerritories = weakestEnemyByLandmass.values
+                val enemyTerritories = weakestEnemyByFaction.values
                 var navalSource: Territory? = null
                 var navalTarget: Territory? = null
                 var navalForce = 0f
