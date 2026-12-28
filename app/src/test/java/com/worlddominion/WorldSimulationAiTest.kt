@@ -145,4 +145,47 @@ class WorldSimulationAiTest {
         assertEquals(24.1f, protectedTerritory.shieldUntilSeconds, 0.01f)
     }
 
+    @Test
+    fun supportedMapSizesRemainValidWithTwentyFactions() {
+        listOf(200, 500, 1_000).forEach { territoryCount ->
+            val simulation = WorldSimulation(
+                territoryCount = territoryCount,
+                factionCount = 20
+            )
+
+            assertEquals(territoryCount, simulation.territories.size)
+            assertEquals(7, simulation.landmasses.size)
+            assertTrue(simulation.territories.all { it.owner in 0 until 20 })
+            assertTrue(simulation.territories.all { it.neighbors.isNotEmpty() })
+
+            simulation.advance(1f)
+            simulation.aiTurn("Normal")
+
+            assertTrue(simulation.territories.all { it.units.isFinite() })
+            assertTrue(simulation.territories.all { it.units in 0f..100f })
+            assertTrue(simulation.territories.all { territory ->
+                territory.neighbors.all { neighborId ->
+                    neighborId in simulation.territories.indices &&
+                        simulation.territories[neighborId].landmassId == territory.landmassId
+                }
+            })
+        }
+    }
+
+    @Test
+    fun maximumFactionCountIsTwentyAndInvalidCountsAreRejected() {
+        val simulation = WorldSimulation(territoryCount = 200, factionCount = 20)
+        assertEquals(20, simulation.factionCount)
+
+        val invalidLow = runCatching {
+            WorldSimulation(territoryCount = 200, factionCount = 1)
+        }
+        val invalidHigh = runCatching {
+            WorldSimulation(territoryCount = 200, factionCount = 21)
+        }
+
+        assertTrue(invalidLow.isFailure)
+        assertTrue(invalidHigh.isFailure)
+    }
+
 }
