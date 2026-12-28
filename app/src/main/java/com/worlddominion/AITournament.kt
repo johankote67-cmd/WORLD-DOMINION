@@ -61,6 +61,7 @@ object AITournament {
     fun run(config: AITournamentConfig = AITournamentConfig()): AITournamentReport {
         val results = mutableListOf<AIFactionTournamentResult>()
         var passivePlayerTerritories = 0L
+        val firstPlaceByRotation = mutableMapOf<Int, Int>()
 
         repeat(config.rotations) { rotation ->
             val simulation = WorldSimulation(config.territoryCount, config.factionCount)
@@ -110,9 +111,9 @@ object AITournament {
             AIProfileTournamentSummary(
                 profile = profile,
                 factionSamples = sample.size,
-                averageTerritories = sample.map { it.territories.toDouble() }.average(),
-                averageUnits = sample.map { it.units.toDouble() }.average(),
-                survivalRate = sample.count { it.alive }.toDouble() / sample.size.coerceAtLeast(1),
+                averageTerritories = sample.map { it.territories.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
+                averageUnits = sample.map { it.units.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
+                survivalRate = if (sample.isEmpty()) 0.0 else sample.count { it.alive }.toDouble() / sample.size,
                 firstPlaceFinishes = wins
             )
         }
@@ -124,6 +125,4 @@ object AITournament {
             passivePlayerAverageTerritories = passivePlayerTerritories.toDouble() / config.rotations
         )
     }
-
-    private val firstPlaceByRotation = mutableMapOf<Int, Int>()
 }
