@@ -266,11 +266,15 @@ class WorldSimulation(
             territories.forEach { enemyTerritoryCounts[it.owner]++ }
             fun eliminationPressure(targetOwner: Int): Float {
                 if (targetOwner == 0) return 0f // No altera la prioridad especial contra el jugador.
+                // Concentración de fuego: cuando un rival pierde territorio,
+                // su supervivencia pasa a ser una prioridad real para las facciones.
+                // La presión escala lo suficiente para competir con objetivos fáciles
+                // de otros enemigos y evitar que la IA disperse indefinidamente sus ataques.
                 return when (enemyTerritoryCounts[targetOwner]) {
-                    1 -> 1.80f
-                    in 2..3 -> 1.15f
-                    in 4..6 -> 0.60f
-                    in 7..10 -> 0.20f
+                    1 -> 5.00f
+                    in 2..3 -> 3.50f
+                    in 4..6 -> 2.00f
+                    in 7..10 -> 0.75f
                     else -> 0f
                 }
             }
