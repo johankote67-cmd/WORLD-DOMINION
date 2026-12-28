@@ -31,6 +31,24 @@ class AITournamentTest {
     }
 
     @Test
+    fun tournamentHandlesConfigurationsWithoutEveryProfile() {
+        val report = AITournament.run(
+            AITournamentConfig(
+                territoryCount = 30,
+                factionCount = 3,
+                difficulty = "Fácil",
+                turns = 1,
+                rotations = 1
+            )
+        )
+
+        val expansionist = report.profileSummaries.first { it.profile == "Expansionista" }
+        assertEquals(0, expansionist.factionSamples)
+        assertEquals(0.0, expansionist.averageTerritories, 0.0)
+        assertEquals(0.0, expansionist.survivalRate, 0.0)
+    }
+
+    @Test
     fun tournamentRejectsInvalidConfigurations() {
         assertTrue(runCatching {
             AITournamentConfig(factionCount = 2)
