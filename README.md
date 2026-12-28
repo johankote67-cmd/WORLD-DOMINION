@@ -54,3 +54,6 @@ La meta de 20,000 territorios es una aspiración futura, **no una capacidad vali
 - Pruebas de balance con partidas largas y múltiples configuraciones.
 - Medición de FPS, memoria y consumo en dispositivos Android.
 - Decidir el alcance de economía, tienda, alianzas y progresión.
+## Torneo de balance de IA (herramienta de desarrollo)
+
+Existe un evaluador determinista separado del bucle de juego (`AITournament.kt`). Ejecuta varias rotaciones de asignación de perfiles en el mapa inicial y resume territorios medios, unidades, supervivencia y primeros puestos para los perfiles expansionista, defensivo y oportunista. Configura tamaño, número de facciones, dificultad, turnos y rotaciones mediante `AITournamentConfig`. La facción 0 permanece pasiva para representar al jugador; por tanto, este ensayo compara rivales IA contra un jugador pasivo y **no** es todavía un torneo de IA contra IA. Las rotaciones reducen el sesgo de posición, pero no equivalen a semillas aleatorias ni a un análisis estadístico completo.
