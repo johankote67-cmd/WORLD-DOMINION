@@ -259,6 +259,22 @@ class WorldSimulation(
             val owned = territories.filter { it.owner == faction }
             if (owned.isEmpty()) continue
 
+            // Presión de eliminación: evita que la IA siga repartiendo ataques
+            // cuando un rival ya está cerca de desaparecer. Se recalcula al inicio
+            // del turno de cada facción para reflejar conquistas recientes.
+            val enemyTerritoryCounts = IntArray(factionCount)
+            territories.forEach { enemyTerritoryCounts[it.owner]++ }
+            fun eliminationPressure(targetOwner: Int): Float {
+                if (targetOwner == 0) return 0f // No altera la prioridad especial contra el jugador.
+                return when (enemyTerritoryCounts[targetOwner]) {
+                    1 -> 0.85f
+                    in 2..3 -> 0.55f
+                    in 4..6 -> 0.30f
+                    in 7..10 -> 0.12f
+                    else -> 0f
+                }
+            }
+
             // Apoyo aéreo independiente del ataque principal, con enfriamiento propio.
             if (factionAirStrikeCooldown[faction] <= 0f) {
                 // Explora solo los vecinos de la facción; evita recorrer el mapa completo
@@ -413,7 +429,8 @@ class WorldSimulation(
                     val score = ratio * 2.0f +
                         (1f / (defense + 4f)) * 7f +
                         playerPressure +
-                        personalityBonus -
+                        personalityBonus +
+                        eliminationPressure(target.owner) -
                         overextensionPenalty -
                         caution
 
@@ -470,7 +487,8 @@ class WorldSimulation(
                         val targetIsPlayer = targetCandidate.owner == 0
                         val score = ratio * 1.7f +
                             (1f / (defense + 4f)) * 7f +
-                            (if (targetIsPlayer) 0.32f + playerSuccessRate * 0.08f else 0f) -
+                            (if (targetIsPlayer) 0.32f + playerSuccessRate * 0.08f else 0f) +
+                            eliminationPressure(targetCandidate.owner) -
                             caution - 0.20f // El cruce marítimo implica un riesgo adicional.
                         if (score > navalScore) {
                             navalScore = score
