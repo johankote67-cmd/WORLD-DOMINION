@@ -15,7 +15,7 @@ La versión de desarrollo ya incluye:
 - Invasiones navales entre masas terrestres.
 - IA con selección de objetivos, reservas defensivas, perfiles heurísticos y memoria temporal de amenazas.
 - Apoyo aéreo de IA: ataques y transporte limitado de refuerzos.
-- Cuatro espacios de habilidades: avión (ataque/transporte), bomba y escudo; además del barco.
+- Cuatro espacios de habilidades: barco, avión (ataque/transporte), bomba y escudo.
 - Pausa, reanudación y resumen de partida.
 
 ## Habilidades implementadas
@@ -28,7 +28,7 @@ La versión de desarrollo ya incluye:
 | Bomba | Reduce 45% las unidades enemigas del objetivo. |
 | Escudo | Protege un territorio propio durante 12 segundos; mejora su defensa y reduce pérdidas. |
 
-Los valores de combate y enfriamientos son parámetros de balance sujetos a pruebas.
+Recargas actuales de interfaz: barco 120 s; avión 150 s compartidos entre ataque y transporte; bomba 210 s; escudo 180 s. Los valores de combate y enfriamientos son parámetros de balance sujetos a pruebas.
 
 ## Tecnología y estructura
 
