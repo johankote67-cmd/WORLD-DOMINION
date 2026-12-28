@@ -42,10 +42,10 @@ class AITournamentTest {
             )
         )
 
-        val expansionist = report.profileSummaries.first { it.profile == "Expansionista" }
-        assertEquals(0, expansionist.factionSamples)
-        assertEquals(0.0, expansionist.averageTerritories, 0.0)
-        assertEquals(0.0, expansionist.survivalRate, 0.0)
+        val opportunist = report.profileSummaries.first { it.profile == "Oportunista" }
+        assertEquals(0, opportunist.factionSamples)
+        assertEquals(0.0, opportunist.averageTerritories, 0.0)
+        assertEquals(0.0, opportunist.survivalRate, 0.0)
     }
 
     @Test
@@ -86,6 +86,24 @@ class AITournamentTest {
         assertTrue(output.isFile && output.length() > 0)
         assertEquals(285, report.factionResults.size)
         assertEquals(3, report.profileSummaries.size)
+    }
+
+
+    @Test
+    fun tournamentBalancesProfileSamplesAcrossRotations() {
+        val report = AITournament.run(
+            AITournamentConfig(
+                territoryCount = 20,
+                factionCount = 20,
+                difficulty = "Fácil",
+                turns = 1,
+                rotations = 15,
+                seed = 20261227L
+            )
+        )
+
+        assertEquals(285, report.factionResults.size)
+        assertTrue(report.profileSummaries.all { it.factionSamples == 95 })
     }
 
     @Test
