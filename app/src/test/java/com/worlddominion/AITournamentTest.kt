@@ -98,7 +98,7 @@ class AITournamentTest {
                     appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
                 }
                 report.factionResults.forEach { result ->
-                    appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_map_seed_${report.config.seed + result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
+                    appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_map_seed_${report.config.seed + result.rotation}_faction_${result.factionId},${result.profile}:${result.initialTerritories}:${result.territories}:${result.units}:${result.alive}")
                 }
             }
         }
