@@ -242,7 +242,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("La simulación y los tiempos de recarga están detenidos.", color = Color.White)
-                    Text("Tiempo jugado: \${elapsed.toInt() / 60} min \${elapsed.toInt() % 60} s", color = Color.LightGray)
+                    Text("Tiempo jugado: ${elapsed.toInt() / 60} min ${elapsed.toInt() % 60} s", color = Color.LightGray)
                 }
             },
             confirmButton = { TextButton(onClick = { pauseDialog = false; running = true }) { Text("CONTINUAR") } },
