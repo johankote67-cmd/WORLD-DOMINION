@@ -2,7 +2,7 @@ package com.worlddominion
 
 data class GameConfig(
     val mode: String = "CONQUISTA INDIVIDUAL",
-    val territoryCount: Int = 100,
+    val territoryCount: Int = 500,
     val opponents: Int = 5,
     val difficulty: String = "Experta"
 ) {
