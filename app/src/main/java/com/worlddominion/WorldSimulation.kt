@@ -127,6 +127,7 @@ class WorldSimulation(
         }
         for (faction in factionAttackCooldown.indices) {
             factionAttackCooldown[faction] = (factionAttackCooldown[faction] - deltaSeconds).coerceAtLeast(0f)
+            threatMemory[faction] = (threatMemory[faction] - deltaSeconds * 0.035f).coerceAtLeast(0f)
         }
     }
 
@@ -202,7 +203,7 @@ class WorldSimulation(
 
     fun aiTurn(difficulty: String) {
         val level = difficulty.lowercase()
-        val attackThreshold = when (level) {
+        val baseThreshold = when (level) {
             "fácil" -> 1.18f
             "normal" -> 1.02f
             "difícil" -> 0.88f
@@ -222,12 +223,21 @@ class WorldSimulation(
             val owned = territories.filter { it.owner == faction }
             if (owned.isEmpty()) continue
 
+            // Personalidades deterministas: cada facción conserva un estilo reconocible.
+            val personality = faction % 3 // 0 expansionista, 1 defensiva, 2 oportunista
+            val personalityThreshold = when (personality) {
+                0 -> -0.08f
+                1 -> 0.12f
+                else -> -0.02f
+            }
+            val caution = (threatMemory[faction] * 0.035f).coerceAtMost(0.28f)
+            val attackThreshold = (baseThreshold + personalityThreshold + caution).coerceAtLeast(0.55f)
+
             var bestSource: Territory? = null
             var bestTarget: Territory? = null
             var bestForce = 0f
             var bestScore = Float.NEGATIVE_INFINITY
 
-            // La IA conserva una reserva en sus fronteras: no vacía territorios expuestos.
             for (source in owned) {
                 if (source.units < 16f) continue
                 val hostileNeighbors = source.neighbors.map { territories[it] }
@@ -236,35 +246,63 @@ class WorldSimulation(
 
                 val strongestNeighbor = hostileNeighbors.maxOfOrNull { it.units } ?: 0f
                 val playerAdjacent = hostileNeighbors.any { it.owner == 0 }
-                val reserve = if (playerAdjacent) {
+                val personalityReserve = when (personality) {
+                    0 -> 0.30f
+                    1 -> 0.72f
+                    else -> 0.48f
+                }
+                val baseReserve = if (playerAdjacent) {
                     maxOf(9f, strongestNeighbor * 0.62f)
                 } else {
                     maxOf(6f, strongestNeighbor * 0.38f)
                 }
+                val reserve = baseReserve + source.units * personalityReserve * 0.10f + threatMemory[faction] * 0.45f
                 val available = (source.units - reserve).coerceAtLeast(0f)
-                val force = min(source.units * 0.45f, available)
+                val commitment = when (personality) {
+                    0 -> 0.52f
+                    1 -> 0.38f
+                    else -> 0.46f
+                }
+                val force = min(source.units * commitment, available)
                 if (force < 5f) continue
 
                 for (target in hostileNeighbors) {
                     val defense = target.units.coerceAtLeast(1f)
                     val ratio = force / defense
-                    val targetHasWeakBorder = target.neighbors
-                        .map { territories[it] }
-                        .any { it.owner != target.owner && it.units < defense }
+                    val targetNeighbors = target.neighbors.map { territories[it] }
+                    val targetHasWeakBorder = targetNeighbors.any {
+                        it.owner != target.owner && it.units < defense
+                    }
                     val targetIsPlayer = target.owner == 0
-                    val targetIsContested = target.neighbors.count { territories[it].owner != target.owner } >= 2
-                    val localThreat = if (targetIsPlayer) 1f + playerSuccessRate * 0.18f else 1f
-                    val captureMargin = force - defense
+                    val targetIsContested = targetNeighbors.count { it.owner != target.owner } >= 2
+                    val targetIsWeak = defense <= 18f
+                    val targetHasFriendlySupport = targetNeighbors.any { it.owner == faction }
+                    val playerPressure = if (targetIsPlayer) 0.65f + playerSuccessRate * 0.18f else 0f
 
-                    // Prioriza conquistas viables, fronteras disputadas y, moderadamente, al jugador.
+                    val personalityBonus = when (personality) {
+                        // Busca expandirse y acepta objetivos algo más difíciles.
+                        0 -> (if (targetHasFriendlySupport) 0.28f else 0.05f) +
+                            (if (targetIsWeak) 0.10f else 0f)
+                        // Prefiere neutralizar amenazas cercanas al jugador y no sobreextenderse.
+                        1 -> (if (targetIsPlayer) 0.35f else 0f) +
+                            (if (playerAdjacent) 0.12f else 0f)
+                        // Aprovecha territorios debilitados o frentes con varios contendientes.
+                        else -> (if (targetIsContested) 0.48f else 0f) +
+                            (if (targetHasWeakBorder) 0.32f else 0f) +
+                            (if (targetIsWeak) 0.18f else 0f)
+                    }
+                    val overextensionPenalty = if (personality == 1) {
+                        if (hostileNeighbors.size >= 3) 0.18f else 0f
+                    } else 0f
+
                     val score = ratio * 2.0f +
                         (1f / (defense + 4f)) * 7f +
-                        (if (targetIsPlayer) 0.65f * localThreat else 0f) +
-                        (if (targetIsContested) 0.35f else 0f) +
-                        (if (targetHasWeakBorder) 0.20f else 0f) -
-                        (if (playerAdjacent) 0.12f else 0f)
+                        playerPressure +
+                        personalityBonus -
+                        overextensionPenalty -
+                        caution
 
-                    if (ratio >= attackThreshold && captureMargin > 0f && score > bestScore) {
+                    if (ratio >= attackThreshold && force > defense && score > bestScore) {
                         bestScore = score
                         bestSource = source
                         bestTarget = target
@@ -278,9 +316,7 @@ class WorldSimulation(
             source.units -= bestForce
             resolveBattle(target, faction, bestForce)
             factionAttackCooldown[faction] = cooldown
-
-            // La presión recibida aumenta la cautela temporal de esa facción.
-            threatMemory[faction] = (threatMemory[faction] * 0.94f).coerceAtLeast(0f)
+            threatMemory[faction] = (threatMemory[faction] * 0.72f).coerceAtLeast(0f)
         }
     }
 
