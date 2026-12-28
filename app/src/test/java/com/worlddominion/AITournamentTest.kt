@@ -53,10 +53,12 @@ class AITournamentTest {
             )
         )
 
-        val opportunist = report.profileSummaries.first { it.profile == "Oportunista" }
-        assertEquals(0, opportunist.factionSamples)
-        assertEquals(0.0, opportunist.averageTerritories, 0.0)
-        assertEquals(0.0, opportunist.survivalRate, 0.0)
+        // Con dos facciones IA y una rotación, los perfiles asignados son
+        // Defensiva y Oportunista; Expansionista no participa en esta configuración.
+        val expansionist = report.profileSummaries.first { it.profile == "Expansionista" }
+        assertEquals(0, expansionist.factionSamples)
+        assertEquals(0.0, expansionist.averageTerritories, 0.0)
+        assertEquals(0.0, expansionist.survivalRate, 0.0)
     }
 
     @Test
