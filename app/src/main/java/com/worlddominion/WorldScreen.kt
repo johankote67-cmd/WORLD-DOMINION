@@ -21,6 +21,18 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.min
 
+@Composable
+private fun AbilitySlot(icon: String, timer: String, active: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(54.dp).background(if (active) Color(0xFF315C85) else Color(0xFF1D2A3D), RoundedCornerShape(8.dp))
+        .border(1.dp, if (enabled) Color(0xFFFFC247) else Color(0xFF526174), RoundedCornerShape(8.dp))
+        .clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(icon, fontSize = 20.sp)
+            Text(timer, color = if (timer == "LISTO") Color(0xFFFFD27A) else Color.LightGray, fontSize = 9.sp)
+        }
+    }
+}
+
 private val FactionPalette = listOf(
     Color(0xFF2478F5), Color(0xFFE32636), Color(0xFF32A852), Color(0xFFFFD000),
     Color(0xFF8E44AD), Color(0xFF00BCD4), Color(0xFFFF7A1A), Color(0xFFFFFFFF),
@@ -37,11 +49,19 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var selectedTerritory by remember { mutableStateOf<Int?>(null) }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
+    var abilityMode by remember { mutableStateOf("") }
+    var abilitySource by remember { mutableStateOf<Int?>(null) }
+    var lastAirUse by remember { mutableFloatStateOf(-150f) }
+    var lastBombUse by remember { mutableFloatStateOf(-210f) }
+    var lastShieldUse by remember { mutableFloatStateOf(-180f) }
     var lastBoatUse by remember { mutableFloatStateOf(-120f) }
     var status by remember { mutableStateOf("Selecciona uno de tus territorios y después un vecino enemigo.") }
     var aiClock by remember { mutableFloatStateOf(0f) }
     val boatCooldown = (120f - (elapsed - lastBoatUse)).coerceAtLeast(0f)
     val boatReady = boatCooldown <= 0f
+    val airCooldown = (150f - (elapsed - lastAirUse)).coerceAtLeast(0f)
+    val bombCooldown = (210f - (elapsed - lastBombUse)).coerceAtLeast(0f)
+    val shieldCooldown = (180f - (elapsed - lastShieldUse)).coerceAtLeast(0f)
 
     LaunchedEffect(running) {
         while (running) {
@@ -89,6 +109,28 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                             if (result.success) lastBoatUse = elapsed
                             boatMode = false; boatSource = null
                         }
+                    } else if (abilityMode.isNotEmpty()) {
+                        val result = when (abilityMode) {
+                            "airStrike" -> simulation.airStrike(tapped.id)
+                            "airTransport" -> {
+                                if (abilitySource == null) {
+                                    if (tapped.owner == 0) { abilitySource = tapped.id; status = "Origen aéreo seleccionado. Elige otro territorio tuyo."; null }
+                                    else { status = "El transporte debe salir de un territorio tuyo."; null }
+                                } else simulation.airTransport(abilitySource!!, tapped.id)
+                            }
+                            "bomb" -> simulation.bombard(tapped.id)
+                            "shield" -> simulation.activateShield(tapped.id)
+                            else -> null
+                        }
+                        if (result != null) {
+                            status = result.message
+                            if (result.success) when (abilityMode) {
+                                "airStrike", "airTransport" -> lastAirUse = elapsed
+                                "bomb" -> lastBombUse = elapsed
+                                "shield" -> lastShieldUse = elapsed
+                            }
+                            abilityMode = ""; abilitySource = null
+                        }
                     } else if (selectedTerritory == null) {
                         if (tapped.owner == 0) { selectedTerritory = tapped.id; status = "Territorio ${tapped.id + 1} seleccionado. Elige un vecino enemigo." }
                         else status = "Primero selecciona un territorio tuyo."
@@ -129,10 +171,22 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                     Text(if (boatReady) "LISTO" else "${boatCooldown.toInt() / 60}:${(boatCooldown.toInt() % 60).toString().padStart(2, '0')}", color = if (boatReady) Color(0xFFFFD27A) else Color.LightGray, fontSize = 9.sp)
                 }
             }
-            repeat(3) { Box(Modifier.size(54.dp).background(Color(0xFF182334), RoundedCornerShape(8.dp)).border(1.dp, Color(0xFF34445A), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Text("＋", color = Color(0xFF65758A), fontSize = 19.sp) } }
+            AbilitySlot("✈️", if (airCooldown <= 0f) "LISTO" else "${airCooldown.toInt() / 60}:${(airCooldown.toInt() % 60).toString().padStart(2, '0')}", abilityMode.startsWith("air"), airCooldown <= 0f || abilityMode.startsWith("air")) {
+                if (abilityMode == "airStrike") { abilityMode = "airTransport"; abilitySource = null; status = "AVIÓN · TRANSPORTE: elige origen y destino propios." }
+                else if (abilityMode == "airTransport") { abilityMode = ""; abilitySource = null; status = "Modo avión cancelado." }
+                else if (airCooldown <= 0f) { abilityMode = "airStrike"; boatMode = false; selectedTerritory = null; status = "AVIÓN · ATAQUE: selecciona un enemigo. Toca el avión otra vez para transporte." }
+            }
+            AbilitySlot("💣", if (bombCooldown <= 0f) "LISTO" else "${bombCooldown.toInt() / 60}:${(bombCooldown.toInt() % 60).toString().padStart(2, '0')}", abilityMode == "bomb", bombCooldown <= 0f || abilityMode == "bomb") {
+                abilityMode = if (abilityMode == "bomb") "" else "bomb"; abilitySource = null; boatMode = false; selectedTerritory = null
+                status = if (abilityMode == "bomb") "BOMBA · selecciona un territorio enemigo." else "Bomba cancelada."
+            }
+            AbilitySlot("🛡️", if (shieldCooldown <= 0f) "LISTO" else "${shieldCooldown.toInt() / 60}:${(shieldCooldown.toInt() % 60).toString().padStart(2, '0')}", abilityMode == "shield", shieldCooldown <= 0f || abilityMode == "shield") {
+                abilityMode = if (abilityMode == "shield") "" else "shield"; abilitySource = null; boatMode = false; selectedTerritory = null
+                status = if (abilityMode == "shield") "ESCUDO · selecciona un territorio propio." else "Escudo cancelado."
+            }
             Column(Modifier.weight(1f)) {
                 Text("HABILIDADES", color = Color.White, fontSize = 10.sp)
-                Text(if (boatMode) "BARCO · elige salida y destino" else "BARCO · recarga 2:00", color = Color.LightGray, fontSize = 9.sp)
+                Text(when { boatMode -> "BARCO · desembarco"; abilityMode == "airTransport" -> "AVIÓN · transporte"; abilityMode == "airStrike" -> "AVIÓN · ataque"; abilityMode == "bomb" -> "BOMBA · 45%"; abilityMode == "shield" -> "ESCUDO · 15 s"; else -> "4 habilidades activas" }, color = Color.LightGray, fontSize = 9.sp)
             }
         }
         Button(onClick = { running = !running }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 7.dp)) { Text(if (running) "PAUSAR PARTIDA" else "INICIAR PARTIDA", fontSize = 12.sp) }
