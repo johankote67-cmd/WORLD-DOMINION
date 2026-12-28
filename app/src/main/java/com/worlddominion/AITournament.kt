@@ -91,10 +91,13 @@ object AITournament {
             passivePlayerTerritories += counts[0]
 
             val rotationResults = (1 until config.factionCount).map { faction ->
+                // Rota el perfil adicional entre expansionista, defensiva y oportunista.
+                // Con 19 IA y 15 rotaciones, cada perfil acumula exactamente 95 muestras.
+                val profileIndex = (faction - 1 + rotation) % profileNames.size
                 AIFactionTournamentResult(
                     rotation = rotation,
                     factionId = faction,
-                    profile = profileNames[faction % 3] ?: "Desconocido",
+                    profile = profileNames[profileIndex] ?: "Desconocido",
                     territories = counts[faction],
                     units = units[faction],
                     alive = counts[faction] > 0
