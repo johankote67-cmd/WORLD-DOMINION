@@ -31,7 +31,8 @@ data class AttackResult(val success: Boolean, val message: String)
 class WorldSimulation(
     territoryCount: Int = 100,
     val factionCount: Int = 6,
-    private val productionPerSecond: Float = 0.8f
+    private val productionPerSecond: Float = 0.8f,
+    private val worldSeed: Long = 20261227L
 ) {
     val landmasses: List<Landmass> = createLandmasses()
     val territories: MutableList<Territory> = createInitialWorld(territoryCount)
@@ -60,15 +61,19 @@ class WorldSimulation(
         require(factionCount in 2..20) { "Faction count must be between 2 and 20." }
 
         val points = mutableListOf<Triple<Float, Float, Int>>()
+        val random = java.util.Random(worldSeed)
         val baseCount = count / landmasses.size
         val remainder = count % landmasses.size
 
         landmasses.forEach { land ->
             val amount = baseCount + if (land.id < remainder) 1 else 0
+            val phase = random.nextDouble() * 2.0 * PI
             repeat(amount) { localIndex ->
-                val angle = localIndex * 2.3999632
-                val radial = sqrt((localIndex + 0.5) / amount.toDouble()).toFloat() * 0.82f
-                val wobble = 1f + 0.10f * sin(localIndex * 1.73 + land.id).toFloat()
+                val angle = localIndex * 2.3999632 + phase
+                val radialVariation = 0.78 + random.nextDouble() * 0.12
+                val radial = sqrt((localIndex + 0.5) / amount.toDouble()).toFloat() * radialVariation.toFloat()
+                val wobble = 1f + 0.08f * sin(localIndex * 1.73 + land.id).toFloat() +
+                    (random.nextFloat() - 0.5f) * 0.08f
                 val x = (land.centerX + cos(angle).toFloat() * radial * land.radiusX * wobble)
                     .coerceIn(-0.91f, 0.91f)
                 val y = (land.centerY + sin(angle).toFloat() * radial * land.radiusY * wobble)
