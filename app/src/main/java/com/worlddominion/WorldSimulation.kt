@@ -337,7 +337,7 @@ class WorldSimulation(
             val personality = Math.floorMod(faction + personalityOffset, 3) // 0 expansionista, 1 defensiva, 2 oportunista
             val personalityThreshold = when (personality) {
                 0 -> -0.08f
-                1 -> 0.12f
+                1 -> 0.10f
                 else -> -0.02f
             }
             val caution = (threatMemory[faction] * 0.035f).coerceAtMost(0.28f)
@@ -357,9 +357,9 @@ class WorldSimulation(
                 val strongestNeighbor = hostileNeighbors.maxOfOrNull { it.units } ?: 0f
                 val playerAdjacent = hostileNeighbors.any { it.owner == 0 }
                 val personalityReserve = when (personality) {
-                    0 -> 0.30f
-                    1 -> 0.72f
-                    else -> 0.48f
+                    0 -> 0.26f
+                    1 -> 0.66f
+                    else -> 0.42f
                 }
                 val baseReserve = if (playerAdjacent) {
                     maxOf(9f, strongestNeighbor * 0.62f)
@@ -369,9 +369,9 @@ class WorldSimulation(
                 val reserve = baseReserve + source.units * personalityReserve * 0.10f + threatMemory[faction] * 0.45f
                 val available = (source.units - reserve).coerceAtLeast(0f)
                 val commitment = when (personality) {
-                    0 -> 0.52f
-                    1 -> 0.38f
-                    else -> 0.46f
+                    0 -> 0.56f
+                    1 -> 0.42f
+                    else -> 0.50f
                 }
                 val force = min(source.units * commitment, available)
                 if (force < 5f) continue
@@ -387,22 +387,22 @@ class WorldSimulation(
                     val targetIsContested = targetNeighbors.count { it.owner != target.owner } >= 2
                     val targetIsWeak = defense <= 18f
                     val targetHasFriendlySupport = targetNeighbors.any { it.owner == faction }
-                    val playerPressure = if (targetIsPlayer) 0.65f + playerSuccessRate * 0.18f else 0f
+                    val playerPressure = if (targetIsPlayer) 0.42f + playerSuccessRate * 0.12f else 0f
 
                     val personalityBonus = when (personality) {
                         // Busca expandirse y acepta objetivos algo más difíciles.
-                        0 -> (if (targetHasFriendlySupport) 0.28f else 0.05f) +
-                            (if (targetIsWeak) 0.10f else 0f)
+                        0 -> (if (targetHasFriendlySupport) 0.32f else 0.07f) +
+                            (if (targetIsWeak) 0.14f else 0f)
                         // Prefiere neutralizar amenazas cercanas al jugador y no sobreextenderse.
-                        1 -> (if (targetIsPlayer) 0.35f else 0f) +
-                            (if (playerAdjacent) 0.12f else 0f)
+                        1 -> (if (targetIsPlayer) 0.18f else 0f) +
+                            (if (playerAdjacent) 0.06f else 0f)
                         // Aprovecha territorios debilitados o frentes con varios contendientes.
-                        else -> (if (targetIsContested) 0.48f else 0f) +
-                            (if (targetHasWeakBorder) 0.32f else 0f) +
-                            (if (targetIsWeak) 0.18f else 0f)
+                        else -> (if (targetIsContested) 0.52f else 0f) +
+                            (if (targetHasWeakBorder) 0.36f else 0f) +
+                            (if (targetIsWeak) 0.20f else 0f)
                     }
                     val overextensionPenalty = if (personality == 1) {
-                        if (hostileNeighbors.size >= 3) 0.18f else 0f
+                        if (hostileNeighbors.size >= 3) 0.14f else 0f
                     } else 0f
 
                     val score = ratio * 2.0f +
@@ -463,7 +463,7 @@ class WorldSimulation(
                         val targetIsPlayer = targetCandidate.owner == 0
                         val score = ratio * 1.7f +
                             (1f / (defense + 4f)) * 7f +
-                            (if (targetIsPlayer) 0.45f + playerSuccessRate * 0.12f else 0f) -
+                            (if (targetIsPlayer) 0.32f + playerSuccessRate * 0.08f else 0f) -
                             caution - 0.20f // El cruce marítimo implica un riesgo adicional.
                         if (score > navalScore) {
                             navalScore = score
@@ -495,9 +495,9 @@ class WorldSimulation(
     }
 
     private fun personalityReserveFactor(personality: Int): Float = when (personality) {
-        0 -> 0.30f
-        1 -> 0.72f
-        else -> 0.48f
+        0 -> 0.26f
+        1 -> 0.66f
+        else -> 0.42f
     }
 
     private fun resolveBattle(target: Territory, attacker: Int, force: Float): AttackResult {
