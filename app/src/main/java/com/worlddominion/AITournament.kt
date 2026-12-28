@@ -1,0 +1,129 @@
+package com.worlddominion
+
+/**
+ * Herramienta determinista de balance. No forma parte del bucle de juego ni de la UI.
+ *
+ * La facción 0 se reserva como rival pasivo (representa al jugador); las facciones
+ * 1..N-1 ejecutan la IA real. Las rotaciones cambian qué perfil ocupa cada zona
+ * inicial para reducir el sesgo de posición sin introducir aleatoriedad no controlada.
+ */
+data class AITournamentConfig(
+    val territoryCount: Int = 200,
+    val factionCount: Int = 20,
+    val difficulty: String = "Normal",
+    val turns: Int = 90,
+    val rotations: Int = 3
+) {
+    init {
+        require(factionCount in 3..20) { "El torneo necesita entre 3 y 20 facciones." }
+        require(territoryCount >= factionCount)
+        require(turns > 0)
+        require(rotations > 0)
+        require(difficulty in setOf("Fácil", "Normal", "Difícil", "Experta"))
+    }
+}
+
+data class AIFactionTournamentResult(
+    val rotation: Int,
+    val factionId: Int,
+    val profile: String,
+    val territories: Int,
+    val units: Float,
+    val alive: Boolean
+)
+
+data class AIProfileTournamentSummary(
+    val profile: String,
+    val factionSamples: Int,
+    val averageTerritories: Double,
+    val averageUnits: Double,
+    val survivalRate: Double,
+    val firstPlaceFinishes: Int
+)
+
+data class AITournamentReport(
+    val config: AITournamentConfig,
+    val factionResults: List<AIFactionTournamentResult>,
+    val profileSummaries: List<AIProfileTournamentSummary>,
+    val passivePlayerAverageTerritories: Double
+) {
+    val leadingProfile: String?
+        get() = profileSummaries.maxByOrNull { it.averageTerritories }?.profile
+}
+
+object AITournament {
+    private val profileNames = mapOf(
+        0 to "Expansionista",
+        1 to "Defensiva",
+        2 to "Oportunista"
+    )
+
+    fun run(config: AITournamentConfig = AITournamentConfig()): AITournamentReport {
+        val results = mutableListOf<AIFactionTournamentResult>()
+        var passivePlayerTerritories = 0L
+
+        repeat(config.rotations) { rotation ->
+            val simulation = WorldSimulation(config.territoryCount, config.factionCount)
+            val aiCount = config.factionCount - 1
+
+            // Mantiene la facción 0 pasiva y rota solo la asignación de perfiles IA.
+            simulation.territories.forEach { territory ->
+                if (territory.owner != 0) {
+                    territory.owner = 1 + ((territory.owner - 1 + rotation) % aiCount)
+                }
+            }
+
+            repeat(config.turns) {
+                simulation.advance(1f)
+                simulation.aiTurn(config.difficulty)
+            }
+
+            val counts = IntArray(config.factionCount)
+            val units = FloatArray(config.factionCount)
+            simulation.territories.forEach { territory ->
+                counts[territory.owner]++
+                units[territory.owner] += territory.units
+            }
+            passivePlayerTerritories += counts[0]
+
+            val rotationResults = (1 until config.factionCount).map { faction ->
+                AIFactionTournamentResult(
+                    rotation = rotation,
+                    factionId = faction,
+                    profile = profileNames[faction % 3] ?: "Desconocido",
+                    territories = counts[faction],
+                    units = units[faction],
+                    alive = counts[faction] > 0
+                )
+            }
+            val winnerId = rotationResults.maxByOrNull { it.territories }?.factionId
+            results += rotationResults
+            // El primer puesto se calcula después, con el resultado final de cada rotación.
+            if (winnerId != null) firstPlaceByRotation[rotation] = winnerId
+        }
+
+        val summaries = profileNames.values.map { profile ->
+            val sample = results.filter { it.profile == profile }
+            val wins = sample.count { result ->
+                firstPlaceByRotation[result.rotation] == result.factionId
+            }
+            AIProfileTournamentSummary(
+                profile = profile,
+                factionSamples = sample.size,
+                averageTerritories = sample.map { it.territories.toDouble() }.average(),
+                averageUnits = sample.map { it.units.toDouble() }.average(),
+                survivalRate = sample.count { it.alive }.toDouble() / sample.size.coerceAtLeast(1),
+                firstPlaceFinishes = wins
+            )
+        }
+
+        return AITournamentReport(
+            config = config,
+            factionResults = results,
+            profileSummaries = summaries,
+            passivePlayerAverageTerritories = passivePlayerTerritories.toDouble() / config.rotations
+        )
+    }
+
+    private val firstPlaceByRotation = mutableMapOf<Int, Int>()
+}
