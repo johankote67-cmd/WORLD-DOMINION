@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +50,14 @@ private val FactionPalette = listOf(
 )
 
 private data class MapAttackArrow(val sourceId: Int, val targetId: Int, val createdAt: Float)
+private data class MovingUnitWave(
+    val sourceId: Int,
+    val targetId: Int,
+    val createdAt: Float,
+    val duration: Float,
+    val dotCount: Int,
+    val color: Color
+)
 
 private fun buildTerritoryCells(simulation: WorldSimulation): List<List<Offset>> {
     // Voronoi: cada territorio ocupa una región continua hasta la frontera
@@ -120,8 +129,11 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var mapZoom by remember { mutableFloatStateOf(1f) }
     var mapPan by remember { mutableStateOf(Offset.Zero) }
     val attackArrows = remember { mutableStateListOf<MapAttackArrow>() }
-    val territoryCells = remember(simulation) { buildTerritoryCells(simulation) }
-    LaunchedEffect(elapsed) { attackArrows.removeAll { elapsed - it.createdAt > 5f } }
+    val movingWaves = remember { mutableStateListOf<MovingUnitWave>() }
+    LaunchedEffect(elapsed) {
+        attackArrows.removeAll { elapsed - it.createdAt > 5f }
+        movingWaves.removeAll { elapsed - it.createdAt > it.duration + 0.25f }
+    }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
     var abilityMode by remember { mutableStateOf("") }
@@ -241,7 +253,25 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                             else {
                                 attackArrows.add(MapAttackArrow(source, tapped.id, elapsed))
                                 while (attackArrows.size > 8) attackArrows.removeAt(0)
-                                status = simulation.attack(source, tapped.id).message
+                                val sourceUnitsBefore = simulation.territories[source].units
+                                val attackResult = simulation.attack(source, tapped.id)
+                                status = attackResult.message
+                                if (attackResult.success || attackResult.message.startsWith("Ataque rechazado")) {
+                                    val from = simulation.territories[source]
+                                    val to = simulation.territories[tapped.id]
+                                    val dx = to.x - from.x
+                                    val dy = to.y - from.y
+                                    val distance = sqrt(dx * dx + dy * dy)
+                                    movingWaves.add(
+                                        MovingUnitWave(
+                                            source, tapped.id, elapsed,
+                                            (0.65f + distance * 0.75f).coerceIn(0.75f, 2.2f),
+                                            (sourceUnitsBefore * 0.5f / 5f).toInt().coerceIn(4, 12),
+                                            factionColors[0]
+                                        )
+                                    )
+                                    while (movingWaves.size > 24) movingWaves.removeAt(0)
+                                }
                                 selectedTerritory = null
                             }
                         }
@@ -252,29 +282,66 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             val radius = min(size.width, size.height) * 0.46f * mapZoom
             fun screen(point: Offset) = Offset(center.x + point.x * radius, center.y + point.y * radius)
 
-            // Silueta de las siete masas terrestres.
-            simulation.landmasses.forEach { land ->
-                val c = screen(Offset(land.centerX, land.centerY))
-                val w = land.radiusX * radius * 2.08f
-                val h = land.radiusY * radius * 2.08f
-                drawOval(Color(0xFF315C4B).copy(alpha = 0.58f), Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h))
-                drawOval(Color(0xFF7EA58B).copy(alpha = 0.72f), Offset(c.x - w / 2f, c.y - h / 2f), Size(w, h), style = Stroke(width = 1.5f))
+            // Campo de juego estilo arena: nodos circulares por territorio.
+            // Las agrupaciones de color forman las fronteras de cada facción.
+            if (mapZoom > 1.35f) {
+                simulation.territories.forEach { territory ->
+                    territory.neighbors.forEach { neighborId ->
+                        if (neighborId > territory.id) {
+                            val neighbor = simulation.territories[neighborId]
+                            val a = screen(Offset(territory.x, territory.y))
+                            val b = screen(Offset(neighbor.x, neighbor.y))
+                            drawLine(
+                                Color(0xFF9FB4CC).copy(alpha = 0.13f),
+                                a, b, strokeWidth = (0.7f / mapZoom).coerceAtLeast(0.35f)
+                            )
+                        }
+                    }
+                }
             }
 
-            // Regiones rellenas por facción; el trazo oscuro separa cada territorio.
-            territoryCells.forEachIndexed { index, cell ->
-                if (cell.size >= 3) {
-                    val path = Path().apply {
-                        moveTo(screen(cell.first()).x, screen(cell.first()).y)
-                        cell.drop(1).forEach { point ->
-                            val p = screen(point)
-                            lineTo(p.x, p.y)
+            simulation.territories.forEach { territory ->
+                val point = screen(Offset(territory.x, territory.y))
+                val factionColor = factionColors[territory.owner]
+                val nodeRadius = (2.8f + mapZoom * 0.48f).coerceIn(3.2f, 8.5f)
+                drawCircle(factionColor.copy(alpha = 0.16f), nodeRadius * 2.05f, point)
+                drawCircle(Color(0xFF0B1422), nodeRadius + 1.5f, point)
+                drawCircle(factionColor, nodeRadius, point)
+                drawCircle(Color.White.copy(alpha = 0.82f), nodeRadius, point, style = Stroke(width = 0.8f))
+                if (mapZoom >= 2.7f) {
+                    drawContext.canvas.nativeCanvas.drawText(
+                        territory.units.toInt().toString(),
+                        point.x,
+                        point.y + nodeRadius + 10f,
+                        android.graphics.Paint().apply {
+                            color = android.graphics.Color.WHITE
+                            textSize = (8f + mapZoom).coerceAtMost(15f)
+                            textAlign = android.graphics.Paint.Align.CENTER
+                            isFakeBoldText = true
+                            setShadowLayer(2f, 0f, 1f, android.graphics.Color.BLACK)
                         }
-                        close()
+                    )
+                }
+            }
+
+            // Bolitas de tropas en movimiento desde el origen hasta el objetivo.
+            movingWaves.forEach { wave ->
+                val from = simulation.territories[wave.sourceId]
+                val to = simulation.territories[wave.targetId]
+                val startPoint = screen(Offset(from.x, from.y))
+                val endPoint = screen(Offset(to.x, to.y))
+                val progress = ((elapsed - wave.createdAt) / wave.duration).coerceIn(0f, 1f)
+                repeat(wave.dotCount) { dot ->
+                    val dotProgress = (progress - dot * 0.065f).coerceIn(0f, 1f)
+                    if (progress >= dot * 0.065f) {
+                        val p = Offset(
+                            startPoint.x + (endPoint.x - startPoint.x) * dotProgress,
+                            startPoint.y + (endPoint.y - startPoint.y) * dotProgress
+                        )
+                        drawCircle(Color.Black.copy(alpha = 0.55f), 4.3f, Offset(p.x + 1f, p.y + 1f))
+                        drawCircle(wave.color, 3.4f, p)
+                        drawCircle(Color.White, 1.15f, p)
                     }
-                    val owner = simulation.territories[index].owner
-                    drawPath(path, factionColors[owner].copy(alpha = 0.92f))
-                    drawPath(path, Color(0xFF14202C).copy(alpha = 0.92f), style = Stroke(width = (1.1f / mapZoom).coerceAtLeast(0.45f)))
                 }
             }
 
