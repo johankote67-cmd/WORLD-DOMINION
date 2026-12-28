@@ -201,8 +201,8 @@ class WorldSimulation(
         val target = territories[targetId]
         if (target.owner != 0) return AttackResult(false, "El escudo solo protege territorios tuyos.")
         if (target.shieldUntilSeconds > elapsedSeconds) return AttackResult(false, "Ese territorio ya está protegido.")
-        target.shieldUntilSeconds = elapsedSeconds + 15f
-        return AttackResult(true, "Escudo activado durante 15 segundos.")
+        target.shieldUntilSeconds = elapsedSeconds + 12f
+        return AttackResult(true, "Escudo activado durante 12 segundos.")
     }
 
     fun aiTurn(difficulty: String) {
@@ -448,7 +448,7 @@ class WorldSimulation(
             threatMemory[defender] = (threatMemory[defender] + if (attacker == 0) 1.5f else 0.6f).coerceAtMost(10f)
         }
         val shielded = defender == 0 && target.shieldUntilSeconds > elapsedSeconds
-        val effectiveDefense = if (shielded) target.units * 2f else target.units
+        val effectiveDefense = if (shielded) target.units * 1.6f else target.units
         if (force > effectiveDefense) {
             val survivors = force - effectiveDefense
             target.owner = attacker
@@ -456,7 +456,7 @@ class WorldSimulation(
             target.shieldUntilSeconds = 0f
             return AttackResult(true, "¡Territorio ${target.id + 1} conquistado!")
         }
-        target.units = (target.units - if (shielded) force * 0.5f else force).coerceAtLeast(0f)
+        target.units = (target.units - if (shielded) force * 0.65f else force).coerceAtLeast(0f)
         return AttackResult(false, "Ataque rechazado. Quedan ${target.units.toInt()} unidades enemigas.")
     }
 }
