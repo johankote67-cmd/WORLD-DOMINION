@@ -7,8 +7,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,9 +43,21 @@ private val FactionPalette = listOf(
     Color(0xFFFFDAB9), Color(0xFF7FFFD4), Color(0xFF6F42C1), Color(0xFFFFD700)
 )
 
+private data class GameSummary(
+    val victory: Boolean,
+    val durationSeconds: Int,
+    val territoriesOwned: Int,
+    val totalTerritories: Int,
+    val remainingTroops: Int,
+    val factionsRemaining: Int,
+    val factionsEliminated: Int
+)
+
 @Composable
 fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = GameConfig(), onBack: () -> Unit = {}) {
-    val simulation = remember(config) { WorldSimulation(territoryCount = config.territoryCount, factionCount = config.factionCount) }
+    var gameGeneration by remember { mutableIntStateOf(0) }
+    val simulation = remember(config, gameGeneration) { WorldSimulation(territoryCount = config.territoryCount, factionCount = config.factionCount) }
+    var gameSummary by remember(gameGeneration) { mutableStateOf<GameSummary?>(null) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
     var selectedTerritory by remember { mutableStateOf<Int?>(null) }
@@ -69,6 +83,20 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             val aiInterval = when (config.difficulty.lowercase()) { "fácil" -> 3f; "normal" -> 2f; "difícil" -> 1.5f; else -> 1f }
             if (aiClock >= aiInterval) { simulation.aiTurn(config.difficulty); aiClock = 0f }
             elapsed = simulation.elapsedSeconds
+            val owned = simulation.territories.filter { it.owner == 0 }
+            if (owned.isEmpty() || owned.size == simulation.territories.size) {
+                val remainingFactions = simulation.territories.map { it.owner }.distinct().size
+                gameSummary = GameSummary(
+                    victory = owned.size == simulation.territories.size,
+                    durationSeconds = simulation.elapsedSeconds.toInt(),
+                    territoriesOwned = owned.size,
+                    totalTerritories = simulation.territories.size,
+                    remainingTroops = owned.sumOf { it.units.toInt() },
+                    factionsRemaining = remainingFactions,
+                    factionsEliminated = config.factionCount - remainingFactions
+                )
+                running = false
+            }
         }
     }
     val factionColors = listOf(playerColor) + FactionPalette.filterNot { it == playerColor }
@@ -189,6 +217,54 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                 Text(when { boatMode -> "BARCO · desembarco"; abilityMode == "airTransport" -> "AVIÓN · transporte"; abilityMode == "airStrike" -> "AVIÓN · ataque"; abilityMode == "bomb" -> "BOMBA · 45%"; abilityMode == "shield" -> "ESCUDO · 15 s"; else -> "4 habilidades activas" }, color = Color.LightGray, fontSize = 9.sp)
             }
         }
-        Button(onClick = { running = !running }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 7.dp)) { Text(if (running) "PAUSAR PARTIDA" else "INICIAR PARTIDA", fontSize = 12.sp) }
+        Button(
+            onClick = { running = !running },
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 7.dp)
+        ) { Text(if (running) "PAUSAR PARTIDA" else "CONTINUAR PARTIDA", fontSize = 12.sp) }
+    }
+
+    gameSummary?.let { summary ->
+        AlertDialog(
+            onDismissRequest = { },
+            title = {
+                Text(
+                    if (summary.victory) "¡VICTORIA!" else "DERROTA",
+                    color = if (summary.victory) Color(0xFFFFD27A) else Color(0xFFE57373)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(if (summary.victory) "Has conquistado todos los territorios." else "Has perdido todos tus territorios.")
+                    Text("Duración: ${summary.durationSeconds / 60} min ${summary.durationSeconds % 60} s")
+                    Text("Territorios: ${summary.territoriesOwned} / ${summary.totalTerritories}")
+                    Text("Tropas restantes: ${summary.remainingTroops}")
+                    Text("Facciones activas: ${summary.factionsRemaining}")
+                    Text("Facciones eliminadas: ${summary.factionsEliminated}")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    gameSummary = null
+                    running = false
+                    elapsed = 0f
+                    aiClock = 0f
+                    selectedTerritory = null
+                    boatMode = false
+                    boatSource = null
+                    abilityMode = ""
+                    abilitySource = null
+                    lastAirUse = -150f
+                    lastBombUse = -210f
+                    lastShieldUse = -180f
+                    lastBoatUse = -120f
+                    status = "Nueva partida. Selecciona uno de tus territorios."
+                    gameGeneration++
+                }) { Text("REINICIAR") }
+            },
+            dismissButton = {
+                TextButton(onClick = onBack) { Text("VOLVER AL MENÚ") }
+            }
+        )
     }
 }
