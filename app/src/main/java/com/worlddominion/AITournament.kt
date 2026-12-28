@@ -28,6 +28,7 @@ data class AIFactionTournamentResult(
     val rotation: Int,
     val factionId: Int,
     val profile: String,
+    val initialTerritories: Int,
     val territories: Int,
     val units: Float,
     val alive: Boolean
@@ -76,6 +77,8 @@ object AITournament {
                     territory.owner = factionPermutation[territory.owner - 1]
                 }
             }
+            val initialCounts = IntArray(config.factionCount)
+            simulation.territories.forEach { territory -> initialCounts[territory.owner]++ }
 
             repeat(config.turns) {
                 simulation.advance(1f)
@@ -98,6 +101,7 @@ object AITournament {
                     rotation = rotation,
                     factionId = faction,
                     profile = profileNames[profileIndex] ?: "Desconocido",
+                    initialTerritories = initialCounts[faction],
                     territories = counts[faction],
                     units = units[faction],
                     alive = counts[faction] > 0
