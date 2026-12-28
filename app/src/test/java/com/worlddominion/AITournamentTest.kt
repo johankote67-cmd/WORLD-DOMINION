@@ -6,6 +6,17 @@ import org.junit.Test
 
 class AITournamentTest {
     @Test
+    fun worldSeedChangesMapGeometryAndRemainsDeterministic() {
+        val first = WorldSimulation(200, 10, worldSeed = 101L)
+        val repeat = WorldSimulation(200, 10, worldSeed = 101L)
+        val different = WorldSimulation(200, 10, worldSeed = 202L)
+
+        assertEquals(first.territories.map { it.x to it.y }, repeat.territories.map { it.x to it.y })
+        assertTrue(first.territories.map { it.x to it.y } != different.territories.map { it.x to it.y })
+        assertEquals(first.territories.map { it.landmassId }, different.territories.map { it.landmassId })
+    }
+
+    @Test
     fun tournamentIsDeterministicAndReportsAllThreeProfiles() {
         val config = AITournamentConfig(
             territoryCount = 200,
@@ -75,6 +86,7 @@ class AITournamentTest {
                 appendLine("config,$mapSize,${report.config.difficulty},factions,${report.config.factionCount}")
                 appendLine("config,$mapSize,${report.config.difficulty},turns,${report.config.turns}")
                 appendLine("config,$mapSize,${report.config.difficulty},rotations,${report.config.rotations}")
+                appendLine("config,$mapSize,${report.config.difficulty},base_seed,${report.config.seed}")
                 appendLine("config,$mapSize,${report.config.difficulty},passive_player_average_territories,${report.passivePlayerAverageTerritories}")
                 report.profileSummaries.forEach { summary ->
                     appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_samples,${summary.factionSamples}")
@@ -84,7 +96,7 @@ class AITournamentTest {
                     appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
                 }
                 report.factionResults.forEach { result ->
-                    appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
+                    appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_map_seed_${report.config.seed + result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
                 }
             }
         }
