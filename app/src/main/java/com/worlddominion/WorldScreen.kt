@@ -62,9 +62,9 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(config.mode, color = Color(0xFFFFC247), fontSize = 11.sp)
-            Text("\${config.mapLabel} · \${config.territoryCount} territorios", color = Color.LightGray, fontSize = 10.sp)
+            Text("${config.mapLabel} · ${config.territoryCount} territorios", color = Color.LightGray, fontSize = 10.sp)
         }
-        Text("IA \${config.difficulty} · Facciones: $aliveFactions · Tus territorios: $playerTerritories · %.0f s".format(elapsed), color = Color.LightGray, fontSize = 10.sp)
+        Text("IA ${config.difficulty} · Facciones: $aliveFactions · Tus territorios: $playerTerritories · %.0f s".format(elapsed), color = Color.LightGray, fontSize = 10.sp)
 
         Canvas(Modifier.weight(1f).fillMaxWidth().background(Color(0xFF172235), RoundedCornerShape(9.dp))
             .pointerInput(running, selectedTerritory, boatMode, boatSource, elapsed) {
@@ -81,7 +81,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                     if (distance > hitRadius * hitRadius) return@detectTapGestures
                     if (boatMode) {
                         if (boatSource == null) {
-                            if (tapped.owner == 0) { boatSource = tapped.id; status = "Salida: territorio \${tapped.id + 1}. Marca el territorio al otro lado del agua." }
+                            if (tapped.owner == 0) { boatSource = tapped.id; status = "Salida: territorio ${tapped.id + 1}. Marca el territorio al otro lado del agua." }
                             else status = "El barco debe salir de un territorio tuyo."
                         } else {
                             val result = simulation.navalAttack(boatSource!!, tapped.id)
@@ -90,7 +90,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                             boatMode = false; boatSource = null
                         }
                     } else if (selectedTerritory == null) {
-                        if (tapped.owner == 0) { selectedTerritory = tapped.id; status = "Territorio \${tapped.id + 1} seleccionado. Elige un vecino enemigo." }
+                        if (tapped.owner == 0) { selectedTerritory = tapped.id; status = "Territorio ${tapped.id + 1} seleccionado. Elige un vecino enemigo." }
                         else status = "Primero selecciona un territorio tuyo."
                     } else {
                         val source = selectedTerritory!!
@@ -126,7 +126,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                 }, contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("🚢", fontSize = 20.sp)
-                    Text(if (boatReady) "LISTO" else "\${boatCooldown.toInt() / 60}:\${(boatCooldown.toInt() % 60).toString().padStart(2, '0')}", color = if (boatReady) Color(0xFFFFD27A) else Color.LightGray, fontSize = 9.sp)
+                    Text(if (boatReady) "LISTO" else "${boatCooldown.toInt() / 60}:${(boatCooldown.toInt() % 60).toString().padStart(2, '0')}", color = if (boatReady) Color(0xFFFFD27A) else Color.LightGray, fontSize = 9.sp)
                 }
             }
             repeat(3) { Box(Modifier.size(54.dp).background(Color(0xFF182334), RoundedCornerShape(8.dp)).border(1.dp, Color(0xFF34445A), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Text("＋", color = Color(0xFF65758A), fontSize = 19.sp) } }
