@@ -197,6 +197,21 @@ class WorldSimulationAiTest {
     }
 
     @Test
+    fun initialTerritoryDistributionIsBalancedForSupportedMapSizes() {
+        listOf(200, 500, 1_000).forEach { territoryCount ->
+            val simulation = WorldSimulation(
+                territoryCount = territoryCount,
+                factionCount = 20
+            )
+            val counts = IntArray(20)
+            simulation.territories.forEach { counts[it.owner]++ }
+
+            assertTrue(counts.all { it > 0 })
+            assertTrue(counts.maxOrNull()!! - counts.minOrNull()!! <= 1)
+        }
+    }
+
+    @Test
     fun maximumFactionCountIsTwentyAndInvalidCountsAreRejected() {
         val simulation = WorldSimulation(territoryCount = 200, factionCount = 20)
         assertEquals(20, simulation.factionCount)
