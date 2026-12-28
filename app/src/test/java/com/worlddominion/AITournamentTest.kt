@@ -38,6 +38,8 @@ class AITournamentTest {
         assertTrue(first.profileSummaries.all { it.factionSamples > 0 })
         assertTrue(first.profileSummaries.all { it.survivalRate in 0.0..1.0 })
         assertTrue(first.factionResults.all { it.territories >= 0 && it.units.isFinite() })
+        assertTrue(first.factionResults.all { it.attacks >= it.conquests && it.conquests >= 0 && it.eliminations >= 0 })
+        assertTrue(first.profileSummaries.all { it.averageAttacks >= it.averageConquests })
         assertTrue(first.passivePlayerAverageTerritories >= 0.0)
     }
 
@@ -102,9 +104,12 @@ class AITournamentTest {
                         appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_average_units,${summary.averageUnits}")
                         appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_survival_rate,${summary.survivalRate}")
                         appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
+                        appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_average_attacks,${summary.averageAttacks}")
+                        appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_average_conquests,${summary.averageConquests}")
+                        appendLine("profile,$mapSize,${report.config.difficulty},${summary.profile}_total_eliminations,${summary.totalEliminations}")
                     }
                     report.factionResults.forEach { result ->
-                        appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_map_seed_${report.config.seed + result.rotation}_faction_${result.factionId},${result.profile}:${result.initialTerritories}:${result.territories}:${result.units}:${result.alive}")
+                        appendLine("faction,$mapSize,${report.config.difficulty},rotation_${result.rotation}_map_seed_${report.config.seed + result.rotation}_faction_${result.factionId},${result.profile}:${result.initialTerritories}:${result.territories}:${result.units}:${result.alive}:${result.attacks}:${result.conquests}:${result.eliminations}")
                     }
                 }
             }
