@@ -201,13 +201,22 @@ class WorldSimulation(
     }
 
     fun aiTurn(difficulty: String) {
-        val baseRisk = when (difficulty.lowercase()) {
-            "fácil" -> 0.92f
-            "normal" -> 0.76f
-            "difícil" -> 0.62f
-            else -> 0.50f
+        val level = difficulty.lowercase()
+        val attackThreshold = when (level) {
+            "fácil" -> 1.18f
+            "normal" -> 1.02f
+            "difícil" -> 0.88f
+            else -> 0.76f
         }
-        val playerSuccessRate = if (playerAttacks == 0) 0f else playerSuccessfulAttacks.toFloat() / playerAttacks
+        val cooldown = when (level) {
+            "fácil" -> 3.2f
+            "normal" -> 2.3f
+            "difícil" -> 1.6f
+            else -> 1.1f
+        }
+        val playerSuccessRate = if (playerAttacks == 0) 0f
+            else playerSuccessfulAttacks.toFloat() / playerAttacks.coerceAtLeast(1)
+
         for (faction in 1 until factionCount) {
             if (factionAttackCooldown[faction] > 0f) continue
             val owned = territories.filter { it.owner == faction }
@@ -215,41 +224,63 @@ class WorldSimulation(
 
             var bestSource: Territory? = null
             var bestTarget: Territory? = null
+            var bestForce = 0f
             var bestScore = Float.NEGATIVE_INFINITY
+
+            // La IA conserva una reserva en sus fronteras: no vacía territorios expuestos.
             for (source in owned) {
-                if (source.units < 14f) continue
-                for (neighborId in source.neighbors) {
-                    val target = territories[neighborId]
-                    if (target.owner == faction || target.landmassId != source.landmassId) continue
-                    val force = source.units * 0.45f
-                    val ratio = force / (target.units + 1f)
-                    val defensiveExposure = source.neighbors.count { territories[it].owner != faction }
-                    val targetThreat = if (target.owner == 0) 1.15f + playerSuccessRate * 0.45f else 1f
-                    val score = (ratio * 2.2f + (1f / (target.units + 5f)) * 8f +
-                        if (target.owner == 0) 1.3f else 0f) * targetThreat -
-                        defensiveExposure * 0.08f
-                    if (score > bestScore) {
+                if (source.units < 16f) continue
+                val hostileNeighbors = source.neighbors.map { territories[it] }
+                    .filter { it.owner != faction }
+                if (hostileNeighbors.isEmpty()) continue
+
+                val strongestNeighbor = hostileNeighbors.maxOfOrNull { it.units } ?: 0f
+                val playerAdjacent = hostileNeighbors.any { it.owner == 0 }
+                val reserve = if (playerAdjacent) {
+                    maxOf(9f, strongestNeighbor * 0.62f)
+                } else {
+                    maxOf(6f, strongestNeighbor * 0.38f)
+                }
+                val available = (source.units - reserve).coerceAtLeast(0f)
+                val force = min(source.units * 0.45f, available)
+                if (force < 5f) continue
+
+                for (target in hostileNeighbors) {
+                    val defense = target.units.coerceAtLeast(1f)
+                    val ratio = force / defense
+                    val targetHasWeakBorder = target.neighbors
+                        .map { territories[it] }
+                        .any { it.owner != target.owner && it.units < defense }
+                    val targetIsPlayer = target.owner == 0
+                    val targetIsContested = target.neighbors.count { territories[it].owner != target.owner } >= 2
+                    val localThreat = if (targetIsPlayer) 1f + playerSuccessRate * 0.18f else 1f
+                    val captureMargin = force - defense
+
+                    // Prioriza conquistas viables, fronteras disputadas y, moderadamente, al jugador.
+                    val score = ratio * 2.0f +
+                        (1f / (defense + 4f)) * 7f +
+                        if (targetIsPlayer) 0.65f * localThreat else 0f +
+                        if (targetIsContested) 0.35f else 0f +
+                        if (targetHasWeakBorder) 0.20f else 0f -
+                        if (playerAdjacent) 0.12f else 0f
+
+                    if (ratio >= attackThreshold && captureMargin > 0f && score > bestScore) {
                         bestScore = score
                         bestSource = source
                         bestTarget = target
+                        bestForce = force
                     }
                 }
             }
 
             val source = bestSource ?: continue
             val target = bestTarget ?: continue
-            val adaptiveRisk = (baseRisk - threatMemory[faction] * 0.035f).coerceIn(0.30f, 0.95f)
-            val force = (source.units * 0.45f).toInt().toFloat()
-            if (force >= target.units * adaptiveRisk + 5f) {
-                source.units -= force
-                resolveBattle(target, faction, force)
-                factionAttackCooldown[faction] = when (difficulty.lowercase()) {
-                    "fácil" -> 2.8f
-                    "normal" -> 2.0f
-                    "difícil" -> 1.4f
-                    else -> 1.0f
-                }
-            }
+            source.units -= bestForce
+            resolveBattle(target, faction, bestForce)
+            factionAttackCooldown[faction] = cooldown
+
+            // La presión recibida aumenta la cautela temporal de esa facción.
+            threatMemory[faction] = (threatMemory[faction] * 0.94f).coerceAtLeast(0f)
         }
     }
 
