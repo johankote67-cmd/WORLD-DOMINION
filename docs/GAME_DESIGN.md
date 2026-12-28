@@ -53,7 +53,7 @@ La memoria no persiste entre partidas y no constituye aprendizaje entrenado.
 
 ## Habilidades del jugador
 
-La interfaz presenta cuatro espacios de habilidades. El barco es un control naval adicional.
+La interfaz presenta cuatro espacios de habilidades: barco, avión, bomba y escudo.
 
 | Habilidad | Regla implementada |
 |---|---|
@@ -63,7 +63,7 @@ La interfaz presenta cuatro espacios de habilidades. El barco es un control nava
 | Bomba | Reduce 45% las unidades de un territorio enemigo; no conquista por sí sola. |
 | Escudo | Protege un territorio propio durante 12 segundos. Defensa efectiva x1.6 y reducción de 35% en pérdidas defensivas. |
 
-Los enfriamientos se gestionan desde la interfaz. El escudo tiene un enfriamiento de 180 segundos. Los demás tiempos deben comprobarse en la interfaz antes de modificarlos.
+Los enfriamientos se gestionan desde la interfaz y avanzan solo durante la partida activa: barco 120 segundos; avión 150 segundos compartidos entre ataque y transporte; bomba 210 segundos; escudo 180 segundos.
 
 ## Producción y combate
 
