@@ -49,45 +49,48 @@ class AITournamentTest {
     }
 
     @Test
-    fun generatesDownloadableBalanceReportForFullFactionCount() {
-        val config = AITournamentConfig(
-            territoryCount = 200,
-            factionCount = 20,
-            difficulty = "Normal",
-            turns = 90,
-            rotations = 15,
-            seed = 20261227L
-        )
-        val report = AITournament.run(config)
+    fun generatesDownloadableDifficultyComparisonReport() {
+        val difficulties = listOf("Fácil", "Normal", "Difícil", "Experta")
+        val reports = difficulties.map { difficulty ->
+            val config = AITournamentConfig(
+                territoryCount = 200,
+                factionCount = 20,
+                difficulty = difficulty,
+                turns = 90,
+                rotations = 15,
+                seed = 20261227L
+            )
+            AITournament.run(config)
+        }
         val outputDirectory = java.io.File("build/reports/ai-tournament")
         check(outputDirectory.mkdirs() || outputDirectory.isDirectory)
         val output = java.io.File(outputDirectory, "ai-tournament-report.csv")
         val csv = buildString {
-            appendLine("section,metric,value")
-            appendLine("config,territories,${config.territoryCount}")
-            appendLine("config,factions,${config.factionCount}")
-            appendLine("config,difficulty,${config.difficulty}")
-            appendLine("config,turns,${config.turns}")
-            appendLine("config,rotations,${config.rotations}")
-            appendLine("config,seed,${config.seed}")
-            appendLine("config,passive_player_average_territories,${report.passivePlayerAverageTerritories}")
-            appendLine()
-            appendLine("profile,samples,average_territories,average_units,survival_rate,first_place_finishes")
-            report.profileSummaries.forEach { summary ->
-                appendLine("${summary.profile},${summary.factionSamples},${summary.averageTerritories},${summary.averageUnits},${summary.survivalRate},${summary.firstPlaceFinishes}")
-            }
-            appendLine()
-            appendLine("rotation,faction_id,profile,territories,units,alive")
-            report.factionResults.forEach { result ->
-                appendLine("${result.rotation},${result.factionId},${result.profile},${result.territories},${result.units},${result.alive}")
+            appendLine("section,difficulty,metric,value")
+            reports.forEach { report ->
+                appendLine("config,${report.config.difficulty},territories,${report.config.territoryCount}")
+                appendLine("config,${report.config.difficulty},factions,${report.config.factionCount}")
+                appendLine("config,${report.config.difficulty},turns,${report.config.turns}")
+                appendLine("config,${report.config.difficulty},rotations,${report.config.rotations}")
+                appendLine("config,${report.config.difficulty},passive_player_average_territories,${report.passivePlayerAverageTerritories}")
+                report.profileSummaries.forEach { summary ->
+                    appendLine("profile,${report.config.difficulty},${summary.profile}_samples,${summary.factionSamples}")
+                    appendLine("profile,${report.config.difficulty},${summary.profile}_average_territories,${summary.averageTerritories}")
+                    appendLine("profile,${report.config.difficulty},${summary.profile}_average_units,${summary.averageUnits}")
+                    appendLine("profile,${report.config.difficulty},${summary.profile}_survival_rate,${summary.survivalRate}")
+                    appendLine("profile,${report.config.difficulty},${summary.profile}_first_place_finishes,${summary.firstPlaceFinishes}")
+                }
+                report.factionResults.forEach { result ->
+                    appendLine("faction,${report.config.difficulty},rotation_${result.rotation}_faction_${result.factionId},${result.profile}:${result.territories}:${result.units}:${result.alive}")
+                }
             }
         }
         output.writeText(csv, Charsets.UTF_8)
         assertTrue(output.isFile && output.length() > 0)
-        assertEquals(285, report.factionResults.size)
-        assertEquals(3, report.profileSummaries.size)
+        assertEquals(4, reports.size)
+        assertTrue(reports.all { report -> report.factionResults.size == 285 })
+        assertTrue(reports.all { report -> report.profileSummaries.all { it.factionSamples == 95 } })
     }
-
 
     @Test
     fun tournamentBalancesProfileSamplesAcrossRotations() {
