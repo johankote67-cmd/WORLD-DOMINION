@@ -85,4 +85,46 @@ class WorldSimulationAiTest {
         assertTrue(source.units < 50f)
     }
 
+    @Test
+    fun aiAirStrikeReducesAdjacentEnemyUnitsByTwentyPercent() {
+        val (simulation, source, target) = createDuel(sourceUnits = 10f, targetUnits = 40f)
+
+        simulation.aiTurn("Experta")
+
+        assertEquals(0, target.owner)
+        assertEquals(32f, target.units, 0.001f)
+        assertEquals(10f, source.units, 0.001f)
+    }
+
+    @Test
+    fun aiAirTransportMovesLimitedReinforcementsWithoutEmptyingSource() {
+        val simulation = WorldSimulation(territoryCount = 21, factionCount = 3)
+        simulation.territories.forEach {
+            it.owner = 0
+            it.units = 100f
+            it.neighbors.clear()
+        }
+        val source = simulation.territories[0].apply {
+            owner = 1
+            units = 60f
+        }
+        val target = simulation.territories[1].apply {
+            owner = 1
+            units = 20f
+        }
+        val enemy = simulation.territories[2].apply {
+            owner = 0
+            units = 100f
+        }
+        target.neighbors += enemy.id
+        enemy.neighbors += target.id
+
+        simulation.aiTurn("Experta")
+
+        assertEquals(48f, source.units, 0.001f)
+        assertEquals(32f, target.units, 0.001f)
+        assertTrue(source.units >= 12f)
+        assertTrue(target.units <= 70f)
+    }
+
 }
