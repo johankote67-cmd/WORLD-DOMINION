@@ -40,6 +40,8 @@ class WorldSimulation(
 
     private val threatMemory = FloatArray(factionCount)
     private val factionAttackCooldown = FloatArray(factionCount)
+    private val factionAirStrikeCooldown = FloatArray(factionCount)
+    private val factionAirTransportCooldown = FloatArray(factionCount)
     private var playerAttacks = 0
     private var playerSuccessfulAttacks = 0
 
@@ -127,6 +129,8 @@ class WorldSimulation(
         }
         for (faction in factionAttackCooldown.indices) {
             factionAttackCooldown[faction] = (factionAttackCooldown[faction] - deltaSeconds).coerceAtLeast(0f)
+            factionAirStrikeCooldown[faction] = (factionAirStrikeCooldown[faction] - deltaSeconds).coerceAtLeast(0f)
+            factionAirTransportCooldown[faction] = (factionAirTransportCooldown[faction] - deltaSeconds).coerceAtLeast(0f)
             threatMemory[faction] = (threatMemory[faction] - deltaSeconds * 0.035f).coerceAtLeast(0f)
         }
     }
@@ -222,6 +226,60 @@ class WorldSimulation(
             if (factionAttackCooldown[faction] > 0f) continue
             val owned = territories.filter { it.owner == faction }
             if (owned.isEmpty()) continue
+
+            // Apoyo aéreo independiente del ataque principal, con enfriamiento propio.
+            if (factionAirStrikeCooldown[faction] <= 0f) {
+                val airTarget = territories.asSequence()
+                    .filter { it.owner != faction && it.units >= 8f }
+                    .filter { target -> owned.any { source -> target.id in source.neighbors } }
+                    .minByOrNull { target -> target.units - if (target.owner == 0) 4f else 0f }
+                if (airTarget != null) {
+                    airTarget.units = (airTarget.units * 0.80f).coerceAtLeast(1f)
+                    factionAirStrikeCooldown[faction] = 9f
+                }
+            }
+
+            // Refuerzos aéreos: solo desde una retaguardia y sin vaciar la defensa.
+            if (factionAirTransportCooldown[faction] <= 0f) {
+                var transportSource: Territory? = null
+                var transportTarget: Territory? = null
+                var transportAmount = 0f
+                var transportPriority = Float.NEGATIVE_INFINITY
+                for (sourceCandidate in owned) {
+                    if (sourceCandidate.units < 30f) continue
+                    val sourceHostiles = sourceCandidate.neighbors.map { territories[it] }
+                        .filter { it.owner != faction }
+                    val strongestSourceThreat = sourceHostiles.maxOfOrNull { it.units } ?: 0f
+                    val sourceReserve = maxOf(12f, strongestSourceThreat * 0.55f)
+                    val movable = min(sourceCandidate.units * 0.20f,
+                        (sourceCandidate.units - sourceReserve).coerceAtLeast(0f))
+                    if (movable < 3f) continue
+
+                    for (targetCandidate in owned) {
+                        if (targetCandidate.id == sourceCandidate.id || targetCandidate.units >= 45f) continue
+                        val targetThreats = targetCandidate.neighbors.map { territories[it] }
+                            .filter { it.owner != faction }
+                        if (targetThreats.isEmpty()) continue
+                        val capacity = (70f - targetCandidate.units).coerceAtLeast(0f)
+                        val amount = min(movable, capacity)
+                        if (amount < 3f) continue
+                        val priority = targetThreats.maxOfOrNull { it.units }!! - targetCandidate.units
+                        if (priority > transportPriority) {
+                            transportPriority = priority
+                            transportSource = sourceCandidate
+                            transportTarget = targetCandidate
+                            transportAmount = amount
+                        }
+                    }
+                }
+                val from = transportSource
+                val to = transportTarget
+                if (from != null && to != null) {
+                    from.units -= transportAmount
+                    to.units = (to.units + transportAmount).coerceAtMost(100f)
+                    factionAirTransportCooldown[faction] = 12f
+                }
+            }
 
             // Personalidades deterministas: cada facción conserva un estilo reconocible.
             val personality = faction % 3 // 0 expansionista, 1 defensiva, 2 oportunista
