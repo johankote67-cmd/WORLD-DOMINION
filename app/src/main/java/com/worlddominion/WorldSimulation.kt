@@ -264,19 +264,24 @@ class WorldSimulation(
             // del turno de cada facción para reflejar conquistas recientes.
             val enemyTerritoryCounts = IntArray(factionCount)
             territories.forEach { enemyTerritoryCounts[it.owner]++ }
+            val strongestEnemyTerritoryCount = enemyTerritoryCounts.indices
+                .filter { it != 0 && it != faction && enemyTerritoryCounts[it] > 0 }
+                .maxOfOrNull { enemyTerritoryCounts[it] } ?: 0
             fun eliminationPressure(targetOwner: Int): Float {
                 if (targetOwner == 0) return 0f // No altera la prioridad especial contra el jugador.
-                // Concentración de fuego: cuando un rival pierde territorio,
-                // su supervivencia pasa a ser una prioridad real para las facciones.
-                // La presión escala lo suficiente para competir con objetivos fáciles
-                // de otros enemigos y evitar que la IA disperse indefinidamente sus ataques.
-                return when (enemyTerritoryCounts[targetOwner]) {
+                val remaining = enemyTerritoryCounts[targetOwner]
+                // La IA empieza a concentrarse antes de que un rival llegue a 10 territorios:
+                // cuanto mayor sea la diferencia frente al enemigo más fuerte, mayor la prioridad.
+                val attritionBonus = ((strongestEnemyTerritoryCount - remaining).coerceAtLeast(0) * 0.28f)
+                    .coerceAtMost(4.0f)
+                val finishBonus = when (remaining) {
                     1 -> 5.00f
                     in 2..3 -> 3.50f
                     in 4..6 -> 2.00f
                     in 7..10 -> 0.75f
                     else -> 0f
                 }
+                return attritionBonus + finishBonus
             }
 
             // Apoyo aéreo independiente del ataque principal, con enfriamiento propio.
