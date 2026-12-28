@@ -60,6 +60,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
     var gameSummary by remember(gameGeneration) { mutableStateOf<GameSummary?>(null) }
     var elapsed by remember { mutableFloatStateOf(0f) }
     var running by remember { mutableStateOf(false) }
+    var hasStarted by remember { mutableStateOf(false) }
     var selectedTerritory by remember { mutableStateOf<Int?>(null) }
     var boatMode by remember { mutableStateOf(false) }
     var boatSource by remember { mutableStateOf<Int?>(null) }
@@ -218,10 +219,18 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
             }
         }
         Button(
-            onClick = { running = !running },
+            onClick = {
+                running = !running
+                if (running) hasStarted = true
+            },
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(vertical = 7.dp)
-        ) { Text(if (running) "PAUSAR PARTIDA" else "CONTINUAR PARTIDA", fontSize = 12.sp) }
+        ) {
+            Text(
+                when { running -> "PAUSAR PARTIDA"; hasStarted -> "CONTINUAR PARTIDA"; else -> "INICIAR PARTIDA" },
+                fontSize = 12.sp
+            )
+        }
     }
 
     gameSummary?.let { summary ->
@@ -247,6 +256,7 @@ fun WorldScreen(playerColor: Color = Color(0xFF3B82F6), config: GameConfig = Gam
                 TextButton(onClick = {
                     gameSummary = null
                     running = false
+                    hasStarted = false
                     elapsed = 0f
                     aiClock = 0f
                     selectedTerritory = null
