@@ -79,7 +79,7 @@ object AITournament {
 
             repeat(config.turns) {
                 simulation.advance(1f)
-                simulation.aiTurn(config.difficulty)
+                simulation.aiTurn(config.difficulty, personalityOffset = rotation)
             }
 
             val counts = IntArray(config.factionCount)
@@ -93,7 +93,7 @@ object AITournament {
             val rotationResults = (1 until config.factionCount).map { faction ->
                 // Rota el perfil adicional entre expansionista, defensiva y oportunista.
                 // Con 19 IA y 15 rotaciones, cada perfil acumula exactamente 95 muestras.
-                val profileIndex = (faction - 1 + rotation) % profileNames.size
+                val profileIndex = (faction + rotation) % profileNames.size
                 AIFactionTournamentResult(
                     rotation = rotation,
                     factionId = faction,
