@@ -86,14 +86,37 @@ class WorldSimulation(
         val seeds = (0 until factionCount).map { faction ->
             (faction * count / factionCount).coerceIn(0, count - 1)
         }
-        val result = points.mapIndexed { index, point ->
-            val owner = seeds.indices.minByOrNull { faction ->
-                val seed = points[seeds[faction]]
+        // Reparte exactamente el mismo número de territorios (diferencia máxima de 1)
+        // sin perder la proximidad geográfica de las semillas. Los puntos con una
+        // preferencia territorial más clara se asignan primero; si una facción llena
+        // su cuota, el punto pasa a la siguiente facción más cercana.
+        val quotas = IntArray(factionCount) { count / factionCount }
+        repeat(count % factionCount) { quotas[it]++ }
+        val distances = points.map { point ->
+            seeds.map { seedIndex ->
+                val seed = points[seedIndex]
                 val dx = point.first - seed.first
                 val dy = point.second - seed.second
                 dx * dx + dy * dy
-            } ?: 0
-            Territory(index, point.first, point.second, owner, point.third, units = 24f)
+            }
+        }
+        val assignmentOrder = points.indices.sortedWith(
+            compareByDescending<Int> { index ->
+                val sorted = distances[index].sorted()
+                if (sorted.size > 1) sorted[1] - sorted[0] else Float.MAX_VALUE
+            }.thenBy { it }
+        )
+        val remaining = quotas.copyOf()
+        val owners = IntArray(count) { -1 }
+        assignmentOrder.forEach { territoryIndex ->
+            val nearestAvailable = seeds.indices
+                .filter { remaining[it] > 0 }
+                .minByOrNull { distances[territoryIndex][it] } ?: 0
+            owners[territoryIndex] = nearestAvailable
+            remaining[nearestAvailable]--
+        }
+        val result = points.mapIndexed { index, point ->
+            Territory(index, point.first, point.second, owners[index], point.third, units = 24f)
         }.toMutableList()
 
         // Las conexiones terrestres solo se crean dentro de una misma masa de tierra.
