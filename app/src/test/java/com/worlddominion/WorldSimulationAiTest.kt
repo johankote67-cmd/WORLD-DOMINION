@@ -127,4 +127,22 @@ class WorldSimulationAiTest {
         assertTrue(target.units <= 70f)
     }
 
+    @Test
+    fun shieldLastsTwelveSecondsAndCannotBeRefreshedWhileActive() {
+        val simulation = WorldSimulation(territoryCount = 14, factionCount = 3)
+        val protectedTerritory = simulation.territories[0].apply { owner = 0 }
+
+        val firstActivation = simulation.activateShield(protectedTerritory.id)
+        assertTrue(firstActivation.success)
+        assertEquals(12f, protectedTerritory.shieldUntilSeconds, 0.001f)
+
+        val secondActivation = simulation.activateShield(protectedTerritory.id)
+        assertTrue(!secondActivation.success)
+
+        simulation.advance(12.1f)
+        val afterExpiration = simulation.activateShield(protectedTerritory.id)
+        assertTrue(afterExpiration.success)
+        assertEquals(24.1f, protectedTerritory.shieldUntilSeconds, 0.01f)
+    }
+
 }
