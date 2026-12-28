@@ -236,10 +236,10 @@ class WorldSimulation(
     fun aiTurn(difficulty: String, personalityOffset: Int = 0) {
         val level = difficulty.lowercase()
         val baseThreshold = when (level) {
-            "fácil" -> 1.18f
-            "normal" -> 1.02f
-            "difícil" -> 0.88f
-            else -> 0.76f
+            "fácil" -> 0.72f
+            "normal" -> 0.64f
+            "difícil" -> 0.56f
+            else -> 0.50f
         }
         val cooldown = when (level) {
             "fácil" -> 3.2f
@@ -337,7 +337,7 @@ class WorldSimulation(
             val personality = Math.floorMod(faction + personalityOffset, 3) // 0 expansionista, 1 defensiva, 2 oportunista
             val personalityThreshold = when (personality) {
                 0 -> -0.08f
-                1 -> 0.10f
+                1 -> 0.06f
                 else -> -0.02f
             }
             val caution = (threatMemory[faction] * 0.035f).coerceAtMost(0.28f)
@@ -358,7 +358,7 @@ class WorldSimulation(
                 val playerAdjacent = hostileNeighbors.any { it.owner == 0 }
                 val personalityReserve = when (personality) {
                     0 -> 0.26f
-                    1 -> 0.66f
+                    1 -> 0.60f
                     else -> 0.42f
                 }
                 val baseReserve = if (playerAdjacent) {
@@ -370,7 +370,7 @@ class WorldSimulation(
                 val available = (source.units - reserve).coerceAtLeast(0f)
                 val commitment = when (personality) {
                     0 -> 0.56f
-                    1 -> 0.42f
+                    1 -> 0.50f
                     else -> 0.50f
                 }
                 val force = min(source.units * commitment, available)
@@ -412,7 +412,9 @@ class WorldSimulation(
                         overextensionPenalty -
                         caution
 
-                    if (ratio >= attackThreshold && force > defense && score > bestScore) {
+                    // Permite desgaste: una fuerza menor puede atacar si supera el umbral táctico.
+                    // resolveBattle reduce la defensa cuando el ataque no conquista.
+                    if (ratio >= attackThreshold && score > bestScore) {
                         bestScore = score
                         bestSource = source
                         bestTarget = target
@@ -459,7 +461,7 @@ class WorldSimulation(
                         if (targetCandidate.landmassId == sourceCandidate.landmassId) continue
                         val defense = targetCandidate.units.coerceAtLeast(1f)
                         val ratio = force / defense
-                        if (ratio < attackThreshold || force <= defense) continue
+                        if (ratio < attackThreshold) continue
                         val targetIsPlayer = targetCandidate.owner == 0
                         val score = ratio * 1.7f +
                             (1f / (defense + 4f)) * 7f +
@@ -496,7 +498,7 @@ class WorldSimulation(
 
     private fun personalityReserveFactor(personality: Int): Float = when (personality) {
         0 -> 0.26f
-        1 -> 0.66f
+        1 -> 0.60f
         else -> 0.42f
     }
 
