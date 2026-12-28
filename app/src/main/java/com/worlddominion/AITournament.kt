@@ -65,7 +65,7 @@ object AITournament {
         val firstPlaceByRotation = mutableMapOf<Int, Set<Int>>()
 
         repeat(config.rotations) { rotation ->
-            val simulation = WorldSimulation(config.territoryCount, config.factionCount)
+            val simulation = WorldSimulation(config.territoryCount, config.factionCount, worldSeed = config.seed + rotation)
             val aiCount = config.factionCount - 1
 
             // Mantiene la facción 0 pasiva y usa una permutación reproducible
