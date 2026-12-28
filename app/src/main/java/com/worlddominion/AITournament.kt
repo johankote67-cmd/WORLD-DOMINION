@@ -62,7 +62,7 @@ object AITournament {
     fun run(config: AITournamentConfig = AITournamentConfig()): AITournamentReport {
         val results = mutableListOf<AIFactionTournamentResult>()
         var passivePlayerTerritories = 0L
-        val firstPlaceByRotation = mutableMapOf<Int, Int>()
+        val firstPlaceByRotation = mutableMapOf<Int, Set<Int>>()
 
         repeat(config.rotations) { rotation ->
             val simulation = WorldSimulation(config.territoryCount, config.factionCount)
@@ -100,16 +100,19 @@ object AITournament {
                     alive = counts[faction] > 0
                 )
             }
-            val winnerId = rotationResults.maxByOrNull { it.territories }?.factionId
+            val topTerritories = rotationResults.maxOfOrNull { it.territories }
+            val winnerIds = if (topTerritories == null) emptySet() else {
+                rotationResults.filter { it.territories == topTerritories }.map { it.factionId }.toSet()
+            }
             results += rotationResults
-            // El primer puesto se calcula después, con el resultado final de cada rotación.
-            if (winnerId != null) firstPlaceByRotation[rotation] = winnerId
+            // Todos los empatados reciben un primer puesto; no se favorece al ID menor.
+            firstPlaceByRotation[rotation] = winnerIds
         }
 
         val summaries = profileNames.values.map { profile ->
             val sample = results.filter { it.profile == profile }
             val wins = sample.count { result ->
-                firstPlaceByRotation[result.rotation] == result.factionId
+                result.factionId in firstPlaceByRotation[result.rotation].orEmpty()
             }
             AIProfileTournamentSummary(
                 profile = profile,
