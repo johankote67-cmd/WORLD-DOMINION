@@ -38,10 +38,32 @@ Esto es adaptación basada en reglas y memoria de partida; todavía no es aprend
 ## Equidad
 Jugador e IA comparten producción y resolución de combate. La IA no recibe unidades gratuitas ni multiplicadores ocultos.
 
+## Diseño de habilidades — propuesta aprobada en sus elementos principales
+La barra tendrá cuatro espacios visibles. El barco ya cuenta con una implementación inicial; las habilidades nuevas descritas aquí son diseño y todavía no deben considerarse implementadas.
+
+| Espacio | Habilidad | Función definida |
+|---|---|---|
+| 1 | Barco 🚢 | Transporte y desembarco entre masas terrestres separadas por océano. |
+| 2 | Avión ✈️ | Dos modos: ataque aéreo y transporte de tropas. |
+| 3 | Bomba 💣 | Reduce en 45% las unidades enemigas de un territorio objetivo; no conquista ni transporta tropas. |
+| 4 | Escudo 🛡️ | Protección temporal de un territorio propio; no debe hacerlo invulnerable. |
+
+### Reglas de diseño propuestas para balance
+- **Avión — ataque aéreo:** reduce temporalmente las tropas del territorio objetivo en un 25% como valor inicial de prueba. No cambia su propietario.
+- **Avión — transporte:** mueve hasta el 35% de las unidades de un territorio propio a otro territorio propio, incluso si están en masas terrestres distintas. No puede aterrizar en territorio enemigo ni conquistar por sí solo.
+- Los dos modos del avión comparten una recarga inicial de 150 segundos. Esto evita que se convierta en dos habilidades completas sin coste de oportunidad.
+- **Bomba:** elimina el 45% de las unidades que tenga el territorio enemigo al momento del impacto, redondeando hacia abajo. Afecta a un solo territorio, no a toda una facción, y no conquista. Recarga inicial propuesta: 210 segundos.
+- **Escudo:** aumenta temporalmente la resistencia defensiva de un territorio propio durante 15 segundos; como punto de partida, el territorio recibe un 50% menos de pérdida de unidades durante un ataque. Recarga inicial propuesta: 180 segundos.
+- **Barco:** conserva su función naval y su recarga actual de 120 segundos. El transporte aéreo no debe reemplazar la utilidad naval: el barco puede mover una proporción mayor de tropas, mientras que el avión ofrece una alternativa rápida pero limitada.
+- Las recargas se medirán con el tiempo de partida, no con el reloj del dispositivo. Al pausar la partida, también se pausan las recargas.
+- Las cifras de ataque, transporte, protección y recarga son valores iniciales para pruebas de balance; se ajustarán con partidas reales y no son garantías de equilibrio definitivo.
+
 ## Sistemas pendientes
 - Economía de monedas y diamantes.
-- Tienda y habilidades temporales equilibradas.
-- Transporte marítimo y rutas navales para cruzar océanos.\n- Perfiles de personalidad diferenciados.
+- Tienda y desbloqueo/selección de habilidades.
+- Implementación completa de habilidades aéreas, bomba y escudo.
+- Mejoras del transporte marítimo y rutas navales.
+- Perfiles de personalidad diferenciados.
 - Alianzas y presión colectiva con reglas claras.
 - Campaña con escenarios y objetivos propios.
 - Guardado, estadísticas y pruebas de balance.
