@@ -31,7 +31,10 @@ data class AIFactionTournamentResult(
     val initialTerritories: Int,
     val territories: Int,
     val units: Float,
-    val alive: Boolean
+    val alive: Boolean,
+    val attacks: Int,
+    val conquests: Int,
+    val eliminations: Int
 )
 
 data class AIProfileTournamentSummary(
@@ -40,7 +43,10 @@ data class AIProfileTournamentSummary(
     val averageTerritories: Double,
     val averageUnits: Double,
     val survivalRate: Double,
-    val firstPlaceFinishes: Int
+    val firstPlaceFinishes: Int,
+    val averageAttacks: Double,
+    val averageConquests: Double,
+    val totalEliminations: Int
 )
 
 data class AITournamentReport(
@@ -104,7 +110,10 @@ object AITournament {
                     initialTerritories = initialCounts[faction],
                     territories = counts[faction],
                     units = units[faction],
-                    alive = counts[faction] > 0
+                    alive = counts[faction] > 0,
+                    attacks = simulation.factionCombatStats(faction).attacks,
+                    conquests = simulation.factionCombatStats(faction).conquests,
+                    eliminations = simulation.factionCombatStats(faction).eliminations
                 )
             }
             val topTerritories = rotationResults.maxOfOrNull { it.territories }
@@ -127,7 +136,10 @@ object AITournament {
                 averageTerritories = sample.map { it.territories.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
                 averageUnits = sample.map { it.units.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
                 survivalRate = if (sample.isEmpty()) 0.0 else sample.count { it.alive }.toDouble() / sample.size,
-                firstPlaceFinishes = wins
+                firstPlaceFinishes = wins,
+                averageAttacks = sample.map { it.attacks.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
+                averageConquests = sample.map { it.conquests.toDouble() }.average().takeIf { it.isFinite() } ?: 0.0,
+                totalEliminations = sample.sumOf { it.eliminations }
             )
         }
 
